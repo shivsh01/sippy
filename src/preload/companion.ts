@@ -1,17 +1,11 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { APP_NAME } from '../shared/app-config'
 import type { CompanionBridge } from '../shared/bridge'
-import {
-  CHARACTER_CHANNEL,
-  CUE_CHANNEL,
-  MESSAGE_CHANNEL,
-  type Cue
-} from '../shared/companion-messages'
+import { SETUP_CHANNEL, CUE_CHANNEL, MESSAGE_CHANNEL, type Cue } from '../shared/companion-messages'
 
 const bridge: CompanionBridge = {
   appName: APP_NAME,
-  loadCharacter: () =>
-    ipcRenderer.invoke(CHARACTER_CHANNEL) as ReturnType<CompanionBridge['loadCharacter']>,
+  getSetup: () => ipcRenderer.invoke(SETUP_CHANNEL) as ReturnType<CompanionBridge['getSetup']>,
   send: (message) => {
     ipcRenderer.send(MESSAGE_CHANNEL, message)
   },

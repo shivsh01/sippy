@@ -16,8 +16,14 @@ export default defineConfig({
   main: {},
   preload: {
     build: {
+      // Sandboxed preload scripts must each be a single CommonJS file.
+      isolatedEntries: true,
+      externalizeDeps: false,
       rolldownOptions: {
-        // Sandboxed preload scripts must be a single CommonJS file.
+        input: {
+          companion: resolve(import.meta.dirname, 'src/preload/companion.ts'),
+          settings: resolve(import.meta.dirname, 'src/preload/settings.ts')
+        },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
     }
@@ -25,7 +31,10 @@ export default defineConfig({
   renderer: {
     build: {
       rolldownOptions: {
-        input: { companion: resolve(import.meta.dirname, 'src/renderer/companion/index.html') }
+        input: {
+          companion: resolve(import.meta.dirname, 'src/renderer/companion/index.html'),
+          settings: resolve(import.meta.dirname, 'src/renderer/settings/index.html')
+        }
       }
     },
     plugins: [react(), tailwindcss(), relaxContentPolicyInDev]

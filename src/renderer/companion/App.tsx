@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { playChime } from './chime'
+import { startDrag } from './drag'
 import { nextPhase } from './phase'
 import { PlaceholderCharacter } from './PlaceholderCharacter'
+import { isSolidAt } from './solid'
 import { SpeechBubble } from './SpeechBubble'
 import { useCharacter } from './use-character'
 import { useSolidAreas } from './use-solid-areas'
@@ -8,7 +11,7 @@ import { VideoCharacter } from './VideoCharacter'
 
 export function App() {
   const [phase, dispatch] = useReducer(nextPhase, 'offstage')
-  const [character, showPlaceholder] = useCharacter()
+  const { character, options, showPlaceholder } = useCharacter()
   const isReady = useRef(false)
   useSolidAreas()
 
@@ -29,32 +32,49 @@ export function App() {
   }, [character, reportReady])
 
   useEffect(() => {
+    if (phase === 'talk' && options.sound) playChime()
     if (phase === 'gone') window.companion.send({ type: 'finished' })
-  }, [phase])
+  }, [phase, options.sound])
 
   if (phase === 'gone') return null
 
+  const settled = phase === 'talk' || phase === 'idle'
+  const still = options.reducedAnimation
+
   return (
     <main className="flex h-screen flex-col items-end justify-end overflow-hidden select-none">
-      {(phase === 'talk' || phase === 'idle') && (
+      {settled && (
         <SpeechBubble
+          still={still}
           onAnswer={(answer) => {
             window.companion.send({ type: 'answer', answer })
           }}
         />
       )}
-      {character.kind === 'video' && (
-        <VideoCharacter
-          urls={character.urls}
-          phase={phase}
-          onReady={reportReady}
-          onFail={showPlaceholder}
-          onActEnded={actEnded}
-        />
-      )}
-      {character.kind === 'placeholder' && phase !== 'offstage' && (
-        <PlaceholderCharacter phase={phase} onActEnded={actEnded} />
-      )}
+      <div
+        className={`${options.fadeEdge && !settled ? 'fade-edge' : ''} ${still ? `still-${phase}` : ''}`}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || !settled || !isSolidAt(event.nativeEvent)) return
+          startDrag(event.currentTarget, event.pointerId)
+        }}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) actEnded()
+        }}
+      >
+        {character.kind === 'video' && (
+          <VideoCharacter
+            urls={character.urls}
+            phase={phase}
+            still={still}
+            onReady={reportReady}
+            onFail={showPlaceholder}
+            onActEnded={actEnded}
+          />
+        )}
+        {character.kind === 'placeholder' && phase !== 'offstage' && (
+          <PlaceholderCharacter phase={phase} still={still} onActEnded={actEnded} />
+        )}
+      </div>
     </main>
   )
 }

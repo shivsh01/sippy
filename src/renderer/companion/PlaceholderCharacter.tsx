@@ -2,27 +2,29 @@ import type { Phase } from './phase'
 
 interface Props {
   phase: Phase
+  /** Stands still instead of walking and bobbing. */
+  still: boolean
   onActEnded: () => void
 }
 
 /** Drawn with SVG and CSS. Used when a character has no usable clips. */
-export function PlaceholderCharacter({ phase, onActEnded }: Props) {
-  const walking = phase === 'walkIn' || phase === 'walkOut'
+export function PlaceholderCharacter({ phase, still, onActEnded }: Props) {
+  const motion = phase === 'walkIn' || phase === 'walkOut' ? 'is-walking' : 'is-talking'
   return (
     <div
-      className={`mr-4 walker-${phase}`}
+      className={still ? 'mr-4' : `mr-4 walker-${phase}`}
       onAnimationEnd={(event) => {
         // Ignore animations inside the character.
         if (event.target === event.currentTarget) onActEnded()
       }}
     >
-      <WaterDrop walking={walking} />
+      <WaterDrop motion={still ? '' : motion} />
     </div>
   )
 }
 
 /** Original art: a water drop with arms and legs, facing left. */
-function WaterDrop({ walking }: { walking: boolean }) {
+function WaterDrop({ motion }: { motion: string }) {
   return (
     <svg
       viewBox="0 0 160 210"
@@ -30,17 +32,17 @@ function WaterDrop({ walking }: { walking: boolean }) {
       height="210"
       role="img"
       aria-label="Water drop character"
-      className={walking ? 'character is-walking' : 'character is-talking'}
+      className={`character cursor-grab ${motion}`}
     >
-      <g className="leg leg-back">
+      <g data-solid className="leg leg-back">
         <path d="M92 158 V192" stroke="#1769b8" strokeWidth="9" strokeLinecap="round" />
         <path d="M97 198 H79 a8 8 0 0 1 8 -9 h10 z" fill="#12355f" />
       </g>
-      <g className="leg leg-front">
+      <g data-solid className="leg leg-front">
         <path d="M68 158 V192" stroke="#1d7fd6" strokeWidth="9" strokeLinecap="round" />
         <path d="M73 198 H55 a8 8 0 0 1 8 -9 h10 z" fill="#12355f" />
       </g>
-      <g className="body">
+      <g data-solid className="body">
         <path
           className="arm arm-back"
           d="M122 112 q18 8 16 28"

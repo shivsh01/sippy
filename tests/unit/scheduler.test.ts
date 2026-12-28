@@ -1,10 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { MAX_TIMER_MS, ReminderScheduler, type Schedule } from '../../src/main/scheduler'
-import { DEFAULT_TIMING, type Timing } from '../../src/main/timing'
+import { createTiming, type Timing } from '../../src/main/timing'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
+const DEFAULT_TIMING = createTiming(45, [])
 const START = Date.UTC(2027, 0, 4, 9, 0, 0)
 
 /** A fake computer: `wall` is the clock people see, `uptime` drives timers. */
@@ -16,6 +17,7 @@ function setup(options: { saved?: Schedule; timing?: Partial<Timing>; wall?: num
   const delays: number[] = []
   const show = vi.fn()
   const dismiss = vi.fn()
+  const world = { held: false }
 
   const launch = () => {
     timer = undefined
@@ -35,8 +37,10 @@ function setup(options: { saved?: Schedule; timing?: Partial<Timing>; wall?: num
         save: (schedule) => {
           disk.schedule = schedule
         },
+        isHeld: () => world.held,
         showReminder: show,
-        dismissReminder: dismiss
+        dismissReminder: dismiss,
+        onChecked: () => undefined
       }
     )
     scheduler.start()
@@ -48,6 +52,7 @@ function setup(options: { saved?: Schedule; timing?: Partial<Timing>; wall?: num
     show,
     dismiss,
     disk,
+    world,
     delays,
     dueIn: () => (disk.schedule?.dueAt ?? NaN) - wall,
     /** Time passes normally and timers fire. */
@@ -185,14 +190,58 @@ test('sleeping while a reminder is showing counts as "Later"', () => {
   expect(pc.dueIn()).toBe(10 * MINUTE)
 })
 
-test('a due reminder waits for the screen to unlock', () => {
+test('a held reminder shows once, within 30 seconds of the hold ending', () => {
   const pc = setup()
-  const scheduler = pc.launch()
-  scheduler.setAway(true)
+  pc.launch()
+  pc.world.held = true
   pc.pass(3 * HOUR)
   expect(pc.show).not.toHaveBeenCalled()
-  scheduler.setAway(false)
+  pc.world.held = false
+  pc.pass(MAX_TIMER_MS)
   expect(pc.show).toHaveBeenCalledOnce()
+})
+
+test('"Remind me now" works even while reminders are held', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  pc.world.held = true
+  scheduler.remindNow()
+  expect(pc.show).toHaveBeenCalledOnce()
+})
+
+test('answering reports whether it counted', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  expect(scheduler.answer('drank')).toBe(false)
+  scheduler.remindNow()
+  expect(scheduler.answer('drank')).toBe(true)
+  expect(scheduler.answer('drank')).toBe(false)
+})
+
+test('a new interval counts from the moment it is chosen', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  pc.pass(40 * MINUTE)
+  scheduler.setTiming(createTiming(30, []))
+  expect(pc.show).not.toHaveBeenCalled()
+  expect(pc.dueIn()).toBe(30 * MINUTE)
+})
+
+test('changing other settings leaves the plan alone', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  pc.pass(40 * MINUTE)
+  scheduler.setTiming(createTiming(45, []))
+  expect(pc.dueIn()).toBe(5 * MINUTE)
+})
+
+test('a new interval does not cut a snooze short', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  scheduler.remindNow()
+  scheduler.answer('later')
+  scheduler.setTiming(createTiming(90, []))
+  expect(pc.dueIn()).toBe(10 * MINUTE)
 })
 
 test('a restart keeps the remaining wait', () => {

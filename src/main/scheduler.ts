@@ -14,21 +14,24 @@ export interface SchedulerDeps {
   setTimer: (callback: () => void, delayMs: number) => () => void
   load: () => Schedule | undefined
   save: (schedule: Schedule) => void
+  /** True while a due reminder must wait, such as during a fullscreen app. */
+  isHeld: () => boolean
   showReminder: () => void
   dismissReminder: () => void
+  /** Runs after every check, so at least every 30 seconds. */
+  onChecked: () => void
 }
 
 /** Timers stop during sleep, so never trust one for longer than this. */
 export const MAX_TIMER_MS = 30_000
 
 export class ReminderScheduler {
-  readonly #timing: Timing
+  #timing: Timing
   readonly #deps: SchedulerDeps
   #schedule: Schedule
   /** When the visible reminder appeared, or undefined if none is showing. */
   #askedAt: number | undefined
   #lastCheckAt: number
-  #away = false
   #cancelTimer: () => void = () => undefined
 
   constructor(timing: Timing, deps: SchedulerDeps) {
@@ -53,10 +56,11 @@ export class ReminderScheduler {
       // Further away than any wait we would plan, so the clock was set back
       // while the app was closed, or the wait is now shorter.
       this.#schedule = this.#plan(this.#schedule.kind)
-    } else if (this.#schedule.dueAt <= now && !this.#away) {
+    } else if (this.#schedule.dueAt <= now && !this.#deps.isHeld()) {
       this.#ask()
     }
     this.#armTimer()
+    this.#deps.onChecked()
   }
 
   remindNow(): void {
@@ -65,19 +69,28 @@ export class ReminderScheduler {
     this.#armTimer()
   }
 
-  /** Ignored unless a reminder is showing, so a double click counts once. */
-  answer(answer: Answer): void {
-    if (this.#askedAt === undefined) return
+  /** Returns false if no reminder is showing, so a double click counts once. */
+  answer(answer: Answer): boolean {
+    if (this.#askedAt === undefined) return false
     this.#askedAt = undefined
     this.#schedule = this.#plan(answer === 'drank' ? 'interval' : 'snooze')
     this.#deps.dismissReminder()
     this.#armTimer()
+    return true
   }
 
-  /** While the screen is locked, a due reminder waits until the user is back. */
-  setAway(away: boolean): void {
-    this.#away = away
+  /** A new interval starts counting from now. */
+  setTiming(timing: Timing): void {
+    const intervalChanged = timing.intervalMs !== this.#timing.intervalMs
+    this.#timing = timing
+    if (intervalChanged && this.#askedAt === undefined && this.#schedule.kind === 'interval') {
+      this.#schedule = this.#plan('interval')
+    }
     this.check()
+  }
+
+  get dueAt(): number {
+    return this.#schedule.dueAt
   }
 
   #ask(): void {
@@ -112,7 +125,7 @@ export class ReminderScheduler {
       this.#askedAt === undefined
         ? this.#schedule.dueAt
         : this.#askedAt + this.#timing.answerWithinMs
-    // Already due means we are waiting for the screen to unlock.
+    // Already due means it is being held, so look again soon.
     const delay = wakeAt > now ? Math.min(wakeAt - now, MAX_TIMER_MS) : MAX_TIMER_MS
     this.#cancelTimer = this.#deps.setTimer(() => {
       this.check()

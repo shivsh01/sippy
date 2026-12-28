@@ -2,11 +2,17 @@ import type { Answer } from '../../shared/companion-messages'
 
 const BUTTON = 'cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold'
 
-export function SpeechBubble({ onAnswer }: { onAnswer: (answer: Answer) => void }) {
+interface Props {
+  /** Appears without the pop animation. */
+  still: boolean
+  onAnswer: (answer: Answer) => void
+}
+
+export function SpeechBubble({ still, onAnswer }: Props) {
   return (
     <section
       data-solid
-      className="bubble relative mr-4 mb-4 w-64 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800"
+      className={`bubble ${still ? '' : 'bubble-pop'} relative mr-4 mb-4 w-64 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800`}
     >
       <p className="font-semibold">Psst… time for a sip of water!</p>
       <div className="mt-3 flex gap-2">

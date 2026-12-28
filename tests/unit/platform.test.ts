@@ -3,6 +3,9 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, vi } from 'vitest'
 import { selectPlatform } from '../../src/main/platform'
+import { isBusyState } from '../../src/main/platform/windows-fullscreen'
+
+vi.mock('electron', () => ({ app: {} }))
 
 function fakeWindow() {
   const setIgnoreMouseEvents = vi.fn()
@@ -32,4 +35,18 @@ test('the fallback never ignores the mouse, so buttons stay clickable', () => {
   const { window, setIgnoreMouseEvents } = fakeWindow()
   selectPlatform('linux').setClickThrough(window, true)
   expect(setIgnoreMouseEvents).not.toHaveBeenCalled()
+})
+
+test('stays quiet for fullscreen apps, games, presentations and the screen saver only', () => {
+  expect([1, 2, 3, 4, 5, 6, 7].filter(isBusyState)).toEqual([1, 2, 3, 4])
+})
+
+test('a failing fullscreen check allows reminders', () => {
+  // shell32.dll does not exist here, so this takes the error path.
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  if (process.platform !== 'win32') {
+    expect(selectPlatform('win32').isFullscreenActive()).toBe(false)
+    expect(log).toHaveBeenCalledOnce()
+  }
+  log.mockRestore()
 })

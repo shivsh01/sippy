@@ -1,41 +1,60 @@
-import { app, BrowserWindow, screen } from 'electron'
-import { join } from 'node:path'
+import { BrowserWindow, screen, type Point } from 'electron'
 import { CHARACTER_ID } from '../shared/app-config'
+import type { CompanionSetup } from '../shared/bridge'
 import {
-  CHARACTER_CHANNEL,
   CUE_CHANNEL,
   MESSAGE_CHANNEL,
   parseCompanionMessage,
+  SETUP_CHANNEL,
   type Answer,
   type CompanionMessage,
   type Cue
 } from '../shared/companion-messages'
+import type { Settings } from '../shared/settings'
 import { loadCharacter } from './character-loader'
-import { companionBounds } from './companion-bounds'
+import { boundsFor, boundsWhileDragging, placeOf, type Place } from './companion-place'
+import { isFromPage, loadPage, pagePreferences } from './page'
 import type { Platform } from './platform'
 import { characterFolder } from './resource-path'
 
 /** Closes the window even if the page never reports that it walked out. */
 const LEAVE_TIMEOUT_MS = 5000
+const DRAG_FRAME_MS = 16
+
+export interface CompanionWindowDeps {
+  platform: Platform
+  onAnswer: (answer: Answer) => void
+  getSettings: () => Settings
+  getPlace: () => Place | undefined
+  savePlace: (place: Place) => void
+}
 
 /** The character's window. It exists only while a reminder is on screen, to save memory. */
 export class CompanionWindow {
-  readonly #platform: Platform
-  readonly #onAnswer: (answer: Answer) => void
+  readonly #deps: CompanionWindowDeps
   #window: BrowserWindow | undefined
   #ready = false
+  #overSolid = false
   #leaveTimer: NodeJS.Timeout | undefined
+  #dragTimer: NodeJS.Timeout | undefined
 
-  constructor(platform: Platform, onAnswer: (answer: Answer) => void) {
-    this.#platform = platform
-    this.#onAnswer = onAnswer
+  constructor(deps: CompanionWindowDeps) {
+    this.#deps = deps
+    // Monitors can be unplugged or rescaled while the character is visible.
+    screen.on('display-removed', () => {
+      this.moveToPlace()
+    })
+    screen.on('display-metrics-changed', () => {
+      this.moveToPlace()
+    })
   }
 
   show(): void {
     this.close()
+    const { platform, getSettings, getPlace, onAnswer } = this.#deps
     const window = new BrowserWindow({
-      ...companionBounds(screen.getPrimaryDisplay().workArea),
-      ...this.#platform.companionWindowOptions,
+      ...this.#savedBounds(),
+      ...platform.companionWindowOptions,
       show: false,
       transparent: true,
       frame: false,
@@ -48,39 +67,34 @@ export class CompanionWindow {
       alwaysOnTop: true,
       skipTaskbar: true,
       focusable: false,
-      webPreferences: {
-        preload: join(app.getAppPath(), 'out/preload/index.cjs'),
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true
-      }
+      webPreferences: pagePreferences('companion')
     })
     this.#window = window
-    this.#platform.setClickThrough(window, true)
+    platform.setClickThrough(window, true)
 
     const { webContents } = window
-    webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    webContents.on('will-navigate', (event) => {
-      event.preventDefault()
-    })
     webContents.ipc.on(MESSAGE_CHANNEL, (event, raw: unknown) => {
-      if (event.senderFrame !== webContents.mainFrame || this.#window !== window) return
+      if (!isFromPage(event, webContents) || this.#window !== window) return
       const message = parseCompanionMessage(raw)
       if (message) this.#receive(window, message)
     })
-
-    // Read again for every reminder, so new clips show up without a restart.
-    webContents.ipc.handle(CHARACTER_CHANNEL, (event) =>
-      event.senderFrame === webContents.mainFrame
-        ? loadCharacter(characterFolder(CHARACTER_ID))
-        : undefined
-    )
+    webContents.ipc.handle(SETUP_CHANNEL, async (event): Promise<CompanionSetup | undefined> => {
+      if (!isFromPage(event, webContents)) return undefined
+      const { sound, reducedAnimation } = getSettings()
+      return {
+        // Read again for every reminder, so new clips show up without a restart.
+        clips: await loadCharacter(characterFolder(CHARACTER_ID)),
+        sound,
+        reducedAnimation,
+        fadeEdge: (getPlace()?.right ?? 0) > 0
+      }
+    })
 
     const giveUp = (reason: string) => {
       if (this.#window !== window) return
       console.error(`Companion window failed: ${reason}`)
       this.close()
-      this.#onAnswer('later')
+      onAnswer('later')
     }
     webContents.on('render-process-gone', (_event, details) => {
       giveUp(details.reason)
@@ -88,12 +102,7 @@ export class CompanionWindow {
     window.on('closed', () => {
       giveUp('closed unexpectedly')
     })
-
-    const devServer = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
-    const loaded = devServer
-      ? window.loadURL(`${devServer}/companion/index.html`)
-      : window.loadFile(join(app.getAppPath(), 'out/renderer/companion/index.html'))
-    loaded.catch((error: unknown) => {
+    loadPage(window, 'companion').catch((error: unknown) => {
       giveUp(String(error))
     })
   }
@@ -105,7 +114,8 @@ export class CompanionWindow {
       this.close()
       return
     }
-    this.#platform.setClickThrough(this.#window, true)
+    this.#stopDragging(this.#window)
+    this.#deps.platform.setClickThrough(this.#window, true)
     this.#cue(this.#window, 'leave')
     this.#leaveTimer = setTimeout(() => {
       this.close()
@@ -115,11 +125,23 @@ export class CompanionWindow {
   /** Closes at once, without an answer. */
   close(): void {
     clearTimeout(this.#leaveTimer)
+    clearInterval(this.#dragTimer)
+    this.#dragTimer = undefined
     // Forget the window first, so its "closed" event is not taken for a failure.
     const window = this.#window
     this.#window = undefined
     this.#ready = false
+    this.#overSolid = false
     if (window && !window.isDestroyed()) window.destroy()
+  }
+
+  /** Puts a visible character back where it was saved, or in the default corner. */
+  moveToPlace(): void {
+    if (this.#dragTimer === undefined) this.#window?.setBounds(this.#savedBounds())
+  }
+
+  #savedBounds() {
+    return boundsFor(this.#deps.getPlace(), screen.getAllDisplays(), screen.getPrimaryDisplay())
   }
 
   #receive(window: BrowserWindow, message: CompanionMessage): void {
@@ -131,15 +153,50 @@ export class CompanionWindow {
         this.#cue(window, 'enter')
         break
       case 'pointer':
-        this.#platform.setClickThrough(window, !message.overSolid)
+        this.#overSolid = message.overSolid
+        // The window trails the cursor a little while dragging, so do not let go of it.
+        if (this.#dragTimer === undefined) this.#updateClickThrough(window)
+        break
+      case 'drag':
+        if (message.active) this.#startDragging(window)
+        else this.#stopDragging(window)
         break
       case 'answer':
-        this.#onAnswer(message.answer)
+        this.#deps.onAnswer(message.answer)
         break
       case 'finished':
         this.close()
         break
     }
+  }
+
+  #updateClickThrough(window: BrowserWindow): void {
+    this.#deps.platform.setClickThrough(window, !this.#overSolid)
+  }
+
+  /**
+   * Follows the cursor from here, because the window cannot take focus and so
+   * cannot use the system's own window dragging.
+   */
+  #startDragging(window: BrowserWindow): void {
+    if (this.#dragTimer !== undefined) return
+    const start = screen.getCursorScreenPoint()
+    const { x, y } = window.getBounds()
+    const grabbedAt: Point = { x: start.x - x, y: start.y - y }
+    this.#dragTimer = setInterval(() => {
+      const cursor = screen.getCursorScreenPoint()
+      const { workArea } = screen.getDisplayNearestPoint(cursor)
+      window.setBounds(boundsWhileDragging(cursor, grabbedAt, workArea))
+    }, DRAG_FRAME_MS)
+  }
+
+  #stopDragging(window: BrowserWindow): void {
+    if (this.#dragTimer === undefined) return
+    clearInterval(this.#dragTimer)
+    this.#dragTimer = undefined
+    const bounds = window.getBounds()
+    this.#deps.savePlace(placeOf(bounds, screen.getDisplayMatching(bounds)))
+    this.#updateClickThrough(window)
   }
 
   #cue(window: BrowserWindow, cue: Cue): void {

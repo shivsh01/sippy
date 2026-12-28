@@ -4,8 +4,9 @@ A desktop companion that walks onto the screen and reminds you to drink water.
 "Sippy" is a working title, set in `src/shared/app-config.ts`. Windows 11 is the
 only target for now; development happens on Linux.
 
-**Status:** milestone 3. A character walks in every 45 minutes and asks you to
-drink. It plays video clips if you add them, and is a drawn water drop if not. "Later", or no answer for 60 seconds, brings it back after 10 minutes.
+**Status:** milestone 4. A character walks in, asks for a sip and counts it. It has
+settings, working hours, a 7-day history and streaks, stays quiet in fullscreen,
+and can be dragged to any monitor. The installer comes next.
 
 ## Set up (Linux)
 
@@ -50,52 +51,22 @@ The PC needs nothing installed.
 To remove it, quit from the tray, then delete the extracted folder and
 `%APPDATA%\Sippy`.
 
-### See a reminder quickly
+Then work through [docs/windows-checklist.md](docs/windows-checklist.md).
 
-Choose "Remind me now" from the tray. To test the timer itself, quit the app,
-open PowerShell in the extracted folder and run:
+## Test on Linux
 
-```powershell
-.\Sippy.exe --interval-seconds=20 --snooze-seconds=10
-```
+`npm run dev:linux -- -- --interval-seconds=20` shows a reminder every 20 seconds.
+Linux cannot pass clicks through the empty part of the window, so there the whole
+window blocks clicks. Fullscreen detection and "Start with Windows" are Windows only.
 
-On Linux: `npm run dev:linux -- -- --interval-seconds=20`
-
-Linux cannot pass clicks through the empty part of the window, so during
-development there the whole window blocks clicks.
-
-### Milestone 2 checklist
-
-- [ ] **Focus:** type in Notepad while a reminder appears. No keystroke is lost,
-      and Notepad stays the active window, even after you click a button.
-- [ ] **Look:** the background is fully transparent, with no box, border or flicker.
-- [ ] **Position:** bottom-right corner, just above the taskbar.
-- [ ] **Click-through:** clicks next to the character reach the app behind it.
-      Both buttons work on the first click.
-- [ ] "Drank it" and "Later" make the character walk out and come back on time.
-- [ ] With no answer, it leaves after 60 seconds.
-- [ ] It has no taskbar button and is not in Alt+Tab.
-- [ ] **Sleep:** let the PC sleep past a reminder. One reminder shows after you unlock.
-- [ ] **Restart:** quit and reopen the app. The remaining wait carries on.
-- [ ] **Scaling:** it looks right at 100%, 125% and 150%.
-
-### Milestone 3 checklist
-
-Copy the four `.webm` files from `tests/fixtures/characters/default` into
-`resources\characters\default` inside the extracted folder. The app can stay open.
-
-- [ ] With no clips, the blue drop still appears.
-- [ ] After copying the clips, the next reminder shows the purple cat, with no restart.
-- [ ] The cat has a clean edge: no black box, dark halo or jagged outline.
-- [ ] No blank flash between walking in, talking, idling and walking out.
-- [ ] Clicks still pass through beside the cat, and typing is not interrupted.
-- [ ] After deleting one clip, the next reminder shows the blue drop again.
+Settings and history are stored in `config.json`, in `%APPDATA%\Sippy` on Windows
+and `~/.config/Sippy-dev` during development.
 
 ## Layout
 
 - `src/main`: main process. OS-specific code belongs in `src/main/platform`.
 - `src/preload`: the typed bridge between the main process and pages.
-- `src/renderer`: React pages.
+- `src/renderer`: React pages, one folder for the character and one for the settings.
 - `src/shared`: types and constants used by all of them.
 - `assets/characters/<id>`: a character's clips and its `manifest.json`. See
   [docs/characters.md](docs/characters.md).

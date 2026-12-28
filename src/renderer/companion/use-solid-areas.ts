@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
+import { isSolidAt } from './solid'
 
 /**
- * Tells the main process when the pointer is over an element marked
- * `data-solid`. Everywhere else, clicks go to the app behind the window.
+ * Tells the main process when the pointer is over something solid. Everywhere
+ * else, clicks go to the app behind the window.
  */
 export function useSolidAreas(): void {
   useEffect(() => {
@@ -13,7 +14,7 @@ export function useSolidAreas(): void {
       window.companion.send({ type: 'pointer', overSolid })
     }
     const onMove = (event: MouseEvent) => {
-      report(event.target instanceof Element && event.target.closest('[data-solid]') !== null)
+      report(isSolidAt(event))
     }
     const onLeave = () => {
       report(false)

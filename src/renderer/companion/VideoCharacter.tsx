@@ -12,6 +12,8 @@ const OVERLAP_PAINTS = 3
 interface Props {
   urls: ClipUrls
   phase: Phase
+  /** Shows one still picture instead of playing. */
+  still: boolean
   /** All clips can play. */
   onReady: () => void
   /** A clip is damaged or cannot be decoded. */
@@ -25,7 +27,7 @@ interface Props {
  * visible is only painted a frame or two later, so for that moment both are shown.
  * Without the overlap the character flickers at every change.
  */
-export function VideoCharacter({ urls, phase, onReady, onFail, onActEnded }: Props) {
+export function VideoCharacter({ urls, phase, still, onReady, onFail, onActEnded }: Props) {
   const videos = useRef(new Map<ClipName, HTMLVideoElement>())
   const loaded = useRef(new Set<ClipName>())
   const talkPlays = useRef(0)
@@ -41,7 +43,7 @@ export function VideoCharacter({ urls, phase, onReady, onFail, onActEnded }: Pro
   }, [onFail])
 
   useEffect(() => {
-    if (phase === 'offstage' || phase === 'gone') return
+    if (still || phase === 'offstage' || phase === 'gone') return
     const video = videos.current.get(phase)
     if (!video) return
     talkPlays.current = 0
@@ -65,10 +67,15 @@ export function VideoCharacter({ urls, phase, onReady, onFail, onActEnded }: Pro
       video.cancelVideoFrameCallback(frame)
       cancelAnimationFrame(paint)
     }
-  }, [phase])
+  }, [phase, still])
 
   return (
-    <div className="relative h-[320px] w-[360px]" role="img" aria-label="Video character">
+    <div
+      data-clips
+      className="relative h-[320px] w-[360px] cursor-grab"
+      role="img"
+      aria-label="Video character"
+    >
       {CLIP_NAMES.map((name) => (
         <video
           key={name}
@@ -78,8 +85,8 @@ export function VideoCharacter({ urls, phase, onReady, onFail, onActEnded }: Pro
           }}
           src={urls[name]}
           data-clip={name}
-          data-visible={visible.includes(name)}
-          className="absolute inset-0 h-full w-full object-contain object-bottom-right opacity-0 data-[visible=true]:opacity-100"
+          data-visible={still ? name === 'idle' && phase !== 'offstage' : visible.includes(name)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain object-bottom-right opacity-0 data-[visible=true]:opacity-100"
           preload="auto"
           muted
           playsInline

@@ -22,8 +22,28 @@
   }
 }
 
-.bubble {
+/* Used when the window is not at the screen edge. */
+.fade-edge {
+  mask-image: linear-gradient(to left, transparent, black 72px);
+}
+
+/* Reduced animation: a short fade instead of a walk. */
+.still-walkIn {
+  animation: appear 0.3s ease-out both;
+}
+.still-walkOut {
+  animation: appear 0.3s ease-in reverse both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.bubble-pop {
   animation: pop 0.25s ease-out both;
+}
+.bubble {
   box-shadow: 0 6px 16px rgb(15 23 42 / 0.18);
 }
 /* The tail pointing at the character. */
