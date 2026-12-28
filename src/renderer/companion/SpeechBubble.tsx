@@ -6,7 +6,7 @@ export function SpeechBubble({ onAnswer }: { onAnswer: (answer: Answer) => void 
   return (
     <section
       data-solid
-      className="bubble relative mb-4 w-64 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800"
+      className="bubble relative mr-4 mb-4 w-64 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800"
     >
       <p className="font-semibold">Psst… time for a sip of water!</p>
       <div className="mt-3 flex gap-2">

@@ -61,15 +61,17 @@ test('sits in the bottom-right corner of the work area', () => {
   expect(bounds.y + bounds.height).toBe(1090)
 })
 
-test('walks in, talks, walks out and is gone', () => {
+test('walks in, talks, idles, walks out and is gone', () => {
   expect(nextPhase('offstage', 'enter')).toBe('walkIn')
-  expect(nextPhase('walkIn', 'walkEnded')).toBe('talk')
+  expect(nextPhase('walkIn', 'actEnded')).toBe('talk')
+  expect(nextPhase('talk', 'actEnded')).toBe('idle')
   expect(nextPhase('talk', 'leave')).toBe('walkOut')
-  expect(nextPhase('walkOut', 'walkEnded')).toBe('gone')
+  expect(nextPhase('idle', 'leave')).toBe('walkOut')
+  expect(nextPhase('walkOut', 'actEnded')).toBe('gone')
 })
 
 test('ignores events that do not fit the phase', () => {
   expect(nextPhase('talk', 'enter')).toBe('talk')
-  expect(nextPhase('talk', 'walkEnded')).toBe('talk')
+  expect(nextPhase('idle', 'actEnded')).toBe('idle')
   expect(nextPhase('gone', 'leave')).toBe('gone')
 })

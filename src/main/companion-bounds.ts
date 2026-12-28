@@ -1,6 +1,6 @@
 import type { Rectangle } from 'electron'
 
-const SIZE = { width: 340, height: 400 }
+const SIZE = { width: 360, height: 480 }
 
 /** Bottom-right corner of the work area, which leaves out the taskbar. */
 export function companionBounds(workArea: Rectangle): Rectangle {

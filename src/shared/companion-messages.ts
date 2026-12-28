@@ -13,6 +13,7 @@ export type Cue = 'enter' | 'leave'
 
 export const MESSAGE_CHANNEL = 'companion:message'
 export const CUE_CHANNEL = 'companion:cue'
+export const CHARACTER_CHANNEL = 'companion:character'
 
 /** Rebuilds a message from untrusted input. Returns undefined if it is not valid. */
 export function parseCompanionMessage(raw: unknown): CompanionMessage | undefined {

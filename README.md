@@ -4,8 +4,8 @@ A desktop companion that walks onto the screen and reminds you to drink water.
 "Sippy" is a working title, set in `src/shared/app-config.ts`. Windows 11 is the
 only target for now; development happens on Linux.
 
-**Status:** milestone 2. A placeholder character walks in every 45 minutes and
-asks you to drink. "Later", or no answer for 60 seconds, brings it back after 10 minutes.
+**Status:** milestone 3. A character walks in every 45 minutes and asks you to
+drink. It plays video clips if you add them, and is a drawn water drop if not. "Later", or no answer for 60 seconds, brings it back after 10 minutes.
 
 ## Set up (Linux)
 
@@ -79,10 +79,26 @@ development there the whole window blocks clicks.
 - [ ] **Restart:** quit and reopen the app. The remaining wait carries on.
 - [ ] **Scaling:** it looks right at 100%, 125% and 150%.
 
+### Milestone 3 checklist
+
+Copy the four `.webm` files from `tests/fixtures/characters/default` into
+`resources\characters\default` inside the extracted folder. The app can stay open.
+
+- [ ] With no clips, the blue drop still appears.
+- [ ] After copying the clips, the next reminder shows the purple cat, with no restart.
+- [ ] The cat has a clean edge: no black box, dark halo or jagged outline.
+- [ ] No blank flash between walking in, talking, idling and walking out.
+- [ ] Clicks still pass through beside the cat, and typing is not interrupted.
+- [ ] After deleting one clip, the next reminder shows the blue drop again.
+
 ## Layout
 
 - `src/main`: main process. OS-specific code belongs in `src/main/platform`.
 - `src/preload`: the typed bridge between the main process and pages.
 - `src/renderer`: React pages.
 - `src/shared`: types and constants used by all of them.
+- `assets/characters/<id>`: a character's clips and its `manifest.json`. See
+  [docs/characters.md](docs/characters.md).
+- `scripts/make-demo-character.py`: renders the demo cat used to test the clip
+  player (needs Python, Pillow and ffmpeg).
 - `scripts/generate-icons.py`: draws the icons (needs Python and Pillow).

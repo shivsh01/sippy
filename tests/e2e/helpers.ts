@@ -26,12 +26,13 @@ export async function withUserData(use: (userData: string) => Promise<void>): Pr
 
 export async function withCompanion(
   args: string[],
-  use: (companion: ElectronApplication, userData: string) => Promise<void>
+  use: (companion: ElectronApplication, userData: string) => Promise<void>,
+  extraEnv: Record<string, string> = {}
 ): Promise<void> {
   await withUserData(async (userData) => {
     const companion = await _electron.launch({
       args: [...baseArgs, ...args],
-      env: testEnv(userData)
+      env: { ...testEnv(userData), ...extraEnv }
     })
     try {
       await use(companion, userData)

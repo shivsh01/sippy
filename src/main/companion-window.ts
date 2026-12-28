@@ -1,6 +1,8 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
+import { CHARACTER_ID } from '../shared/app-config'
 import {
+  CHARACTER_CHANNEL,
   CUE_CHANNEL,
   MESSAGE_CHANNEL,
   parseCompanionMessage,
@@ -8,8 +10,10 @@ import {
   type CompanionMessage,
   type Cue
 } from '../shared/companion-messages'
+import { loadCharacter } from './character-loader'
 import { companionBounds } from './companion-bounds'
 import type { Platform } from './platform'
+import { characterFolder } from './resource-path'
 
 /** Closes the window even if the page never reports that it walked out. */
 const LEAVE_TIMEOUT_MS = 5000
@@ -64,6 +68,13 @@ export class CompanionWindow {
       const message = parseCompanionMessage(raw)
       if (message) this.#receive(window, message)
     })
+
+    // Read again for every reminder, so new clips show up without a restart.
+    webContents.ipc.handle(CHARACTER_CHANNEL, (event) =>
+      event.senderFrame === webContents.mainFrame
+        ? loadCharacter(characterFolder(CHARACTER_ID))
+        : undefined
+    )
 
     const giveUp = (reason: string) => {
       if (this.#window !== window) return

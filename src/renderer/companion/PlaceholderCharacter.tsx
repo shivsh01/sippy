@@ -1,5 +1,28 @@
-/** Original placeholder art: a water drop with arms and legs, facing left. */
-export function PlaceholderCharacter({ walking }: { walking: boolean }) {
+import type { Phase } from './phase'
+
+interface Props {
+  phase: Phase
+  onActEnded: () => void
+}
+
+/** Drawn with SVG and CSS. Used when a character has no usable clips. */
+export function PlaceholderCharacter({ phase, onActEnded }: Props) {
+  const walking = phase === 'walkIn' || phase === 'walkOut'
+  return (
+    <div
+      className={`mr-4 walker-${phase}`}
+      onAnimationEnd={(event) => {
+        // Ignore animations inside the character.
+        if (event.target === event.currentTarget) onActEnded()
+      }}
+    >
+      <WaterDrop walking={walking} />
+    </div>
+  )
+}
+
+/** Original art: a water drop with arms and legs, facing left. */
+function WaterDrop({ walking }: { walking: boolean }) {
   return (
     <svg
       viewBox="0 0 160 210"

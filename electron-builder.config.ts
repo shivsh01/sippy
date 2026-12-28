@@ -6,7 +6,10 @@ const config: Configuration = {
   productName: APP_NAME,
   directories: { output: 'dist', buildResources: 'build' },
   files: ['out/**', 'package.json'],
-  extraResources: [{ from: 'resources/tray', to: 'tray' }],
+  extraResources: [
+    { from: 'resources/tray', to: 'tray' },
+    { from: 'assets/characters', to: 'characters' }
+  ],
   electronLanguages: ['en-US'],
   win: {
     // A plain zip for now. Milestone 5 adds the NSIS installer.
