@@ -36,6 +36,16 @@ export function App() {
     if (phase === 'gone') window.companion.send({ type: 'finished' })
   }, [phase, options.sound])
 
+  // Waving and celebrating are extras: skip them without a clip, or when animation is reduced.
+  const isExtra = phase === 'wave' || phase === 'celebrate'
+  const skipsExtra =
+    isExtra &&
+    (options.reducedAnimation ||
+      (character.kind === 'video' && character.urls[phase] === undefined))
+  useEffect(() => {
+    if (skipsExtra) actEnded()
+  }, [skipsExtra, phase, actEnded])
+
   if (phase === 'gone') return null
 
   const settled = phase === 'talk' || phase === 'idle'

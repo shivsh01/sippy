@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CompanionSetup } from '../../shared/bridge'
-import type { ClipData, ClipName } from '../../shared/character'
+import { OPTIONAL_CLIPS, type ClipData, type PerClip } from '../../shared/character'
 
-export type ClipUrls = Record<ClipName, string>
+export type ClipUrls = PerClip<string>
 export type Options = Omit<CompanionSetup, 'clips'>
 
 export type Character =
   { kind: 'loading' } | { kind: 'placeholder' } | { kind: 'video'; urls: ClipUrls }
 
 function createUrls(clips: ClipData): ClipUrls {
-  const url = (name: ClipName) =>
-    URL.createObjectURL(new Blob([clips[name]], { type: 'video/webm' }))
-  return { walkIn: url('walkIn'), idle: url('idle'), talk: url('talk'), walkOut: url('walkOut') }
+  const url = (clip: Uint8Array<ArrayBuffer>) =>
+    URL.createObjectURL(new Blob([clip], { type: 'video/webm' }))
+  const urls: ClipUrls = {
+    walkIn: url(clips.walkIn),
+    idle: url(clips.idle),
+    talk: url(clips.talk),
+    walkOut: url(clips.walkOut)
+  }
+  for (const name of OPTIONAL_CLIPS) {
+    const clip = clips[name]
+    if (clip) urls[name] = url(clip)
+  }
+  return urls
 }
 
 /** Loads the video character, or settles on the placeholder if that is not possible. */

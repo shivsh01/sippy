@@ -10,8 +10,8 @@ export type CompanionMessage =
   /** The user picked the character up, or let go of it. */
   | { type: 'drag'; active: boolean }
 
-/** Sent by the main process to the companion page. */
-export type Cue = 'enter' | 'leave'
+/** Sent by the main process to the companion page. After `celebrate` it also leaves. */
+export type Cue = 'enter' | 'celebrate' | 'leave'
 
 export const MESSAGE_CHANNEL = 'companion:message'
 export const CUE_CHANNEL = 'companion:cue'

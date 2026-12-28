@@ -17,7 +17,7 @@ export interface SchedulerDeps {
   /** True while a due reminder must wait, such as during a fullscreen app. */
   isHeld: () => boolean
   showReminder: () => void
-  dismissReminder: () => void
+  dismissReminder: (answer: Answer) => void
   /** Runs after every check, so at least every 30 seconds. */
   onChecked: () => void
 }
@@ -74,7 +74,7 @@ export class ReminderScheduler {
     if (this.#askedAt === undefined) return false
     this.#askedAt = undefined
     this.#schedule = this.#plan(answer === 'drank' ? 'interval' : 'snooze')
-    this.#deps.dismissReminder()
+    this.#deps.dismissReminder(answer)
     this.#armTimer()
     return true
   }

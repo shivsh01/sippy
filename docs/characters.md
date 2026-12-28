@@ -1,23 +1,30 @@
 # Making a video character
 
-A character is four short transparent videos in `assets/characters/default`.
-Put your files there, using the names below, and run `npm run build:win`. No code changes.
+A character is four short transparent videos, plus two optional ones.
 
-To try clips without a new build, copy them into
-`resources\characters\default` inside the extracted Windows app. They are read
-again for every reminder, so the next one uses them.
+**To try your clips:** open the app's settings and choose **Open folder** next to
+"Character". Copy the files directly into that folder, not into a folder inside it.
+They are used from the next reminder. Updates never touch this folder, which is
+`%APPDATA%\Sippy\characters\default`.
+
+**To ship them with the app:** put them in `assets/characters/default` and build
+a new version. No code changes. A complete character in the user's own folder wins
+over this one.
 
 ## The clips
 
-| Name      | File            | Length | Plays                                     |
-| --------- | --------------- | ------ | ----------------------------------------- |
-| `walkIn`  | `walk-in.webm`  | 2–3 s  | Once                                      |
-| `talk`    | `talk.webm`     | 2–3 s  | Twice, while the speech bubble is up      |
-| `idle`    | `idle.webm`     | 3–4 s  | On repeat until you answer                |
-| `walkOut` | `walk-out.webm` | 2–3 s  | Once. Keep it under 4 s, or it is cut off |
+| Name        | File             | Length | Plays                                |
+| ----------- | ---------------- | ------ | ------------------------------------ |
+| `walkIn`    | `walk-in.webm`   | 2–3 s  | Once                                 |
+| `wave`      | `wave.webm`      | 1–2 s  | Optional. Once, after walking in     |
+| `talk`      | `talk.webm`      | 2–3 s  | Twice, while the speech bubble is up |
+| `idle`      | `idle.webm`      | 3–4 s  | On repeat until you answer           |
+| `celebrate` | `celebrate.webm` | 1–2 s  | Optional. Once, after "Drank it"     |
+| `walkOut`   | `walk-out.webm`  | 2–3 s  | Once                                 |
 
-If any clip is missing or damaged, the app shows the blue drop instead.
-`celebrate` and `wave` can be listed in the manifest, but nothing plays them yet.
+`celebrate` and `walkOut` together must stay under 9 seconds, or they are cut off.
+If a required clip is missing or damaged, the app shows the drawn water drop. The
+settings say which file is missing.
 
 `manifest.json` links names to files. Change it only if you want other file names:
 
@@ -25,8 +32,10 @@ If any clip is missing or damaged, the app shows the blue drop instead.
 {
   "clips": {
     "walkIn": "walk-in.webm",
-    "idle": "idle.webm",
+    "wave": "wave.webm",
     "talk": "talk.webm",
+    "idle": "idle.webm",
+    "celebrate": "celebrate.webm",
     "walkOut": "walk-out.webm"
   }
 }
@@ -54,7 +63,7 @@ If any clip is missing or damaged, the app shows the blue drop instead.
 - **Size:** fill the height. Leave only 20 to 60 px above the head, because the
   bubble sits right on top of the canvas.
 - **Matching poses:** the last frame of `walkIn`, the first and last frames of
-  `talk` and `idle`, and the first frame of `walkOut` should all be the same
+  `wave`, `talk`, `idle` and `celebrate`, and the first frame of `walkOut` should all be the same
   resting pose. Otherwise the character jumps between clips.
 
 Mixamo: download animations with **In Place** off, or animate the forward movement in Blender.

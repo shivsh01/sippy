@@ -8,6 +8,7 @@ export const windowsPlatform: Platform = {
   trayIconFile: 'icon.ico',
   // Tool windows stay out of Alt+Tab.
   companionWindowOptions: { type: 'toolbar', thickFrame: false, roundedCorners: false },
+  canUpdate: true,
   startAtLogin: {
     // This one also notices when the user turned it off in Task Manager.
     get: () => app.getLoginItemSettings().executableWillLaunchAtLogin,

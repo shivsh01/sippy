@@ -6,6 +6,23 @@
 .walker-walkOut {
   animation: walk-out 2.2s linear both;
 }
+/* These set how long the act takes. The arms move separately below. */
+.walker-wave {
+  animation: stand 1.3s linear both;
+}
+.walker-celebrate {
+  animation: jump 0.45s ease-out 3 both;
+}
+@keyframes stand {
+  to {
+    transform: none;
+  }
+}
+@keyframes jump {
+  50% {
+    transform: translateY(-26px);
+  }
+}
 /* Turn around to leave. */
 .walker-walkOut .character {
   transform: scaleX(-1);
@@ -112,4 +129,31 @@
   to {
     transform: scaleY(0.25);
   }
+}
+
+.arm {
+  transform-box: view-box;
+}
+.arm-front {
+  transform-origin: 38px 114px;
+}
+.arm-back {
+  transform-origin: 122px 112px;
+}
+.is-waving .arm-front {
+  animation: wave 0.32s ease-in-out infinite alternate;
+}
+@keyframes wave {
+  from {
+    transform: rotate(95deg);
+  }
+  to {
+    transform: rotate(140deg);
+  }
+}
+.is-celebrating .arm-front {
+  transform: rotate(125deg);
+}
+.is-celebrating .arm-back {
+  transform: rotate(-125deg);
 }

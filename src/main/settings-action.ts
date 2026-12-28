@@ -13,7 +13,9 @@ export function parseSettingsAction(raw: unknown, current: Settings): SettingsAc
     case 'startAtLogin':
       return 'on' in raw && typeof raw.on === 'boolean' ? { type: raw.type, on: raw.on } : undefined
     case 'resetPosition':
-      return { type: 'resetPosition' }
+    case 'openCharacterFolder':
+    case 'installUpdate':
+      return { type: raw.type }
     default:
       return undefined
   }

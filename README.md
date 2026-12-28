@@ -4,13 +4,15 @@ A desktop companion that walks onto the screen and reminds you to drink water.
 "Sippy" is a working title, set in `src/shared/app-config.ts`. Windows 11 is the
 only target for now; development happens on Linux.
 
-**Status:** milestone 4. A character walks in, asks for a sip and counts it. It has
-settings, working hours, a 7-day history and streaks, stays quiet in fullscreen,
-and can be dragged to any monitor. The installer comes next.
+A character walks in, asks for a sip and counts it. The app has working hours, a
+7-day history and streaks, stays quiet in fullscreen, and updates itself.
+
+**Status:** all planned features are built. Next is a full pass of the
+[Windows checklist](docs/windows-checklist.md) and the first [release](docs/releasing.md).
 
 ## Set up (Linux)
 
-You need [nvm](https://github.com/nvm-sh/nvm).
+You need [nvm](https://github.com/nvm-sh/nvm), and Docker to build the installer.
 
 ```sh
 nvm install   # uses the version in .nvmrc
@@ -24,34 +26,35 @@ downloads the Electron binary.
 
 ## Scripts
 
-| Command             | What it does                              |
-| ------------------- | ----------------------------------------- |
-| `npm run dev`       | Run with live reload (Windows)            |
-| `npm run dev:linux` | The same, for Linux                       |
-| `npm run typecheck` | Type-check the Node and browser code      |
-| `npm run lint`      | ESLint                                    |
-| `npm run format`    | Format with Prettier                      |
-| `npm test`          | Unit tests                                |
-| `npm run test:e2e`  | Build the app and test it with Playwright |
-| `npm run build:win` | Build `dist/<name>-<version>-win-x64.zip` |
+| Command             | What it does                                         |
+| ------------------- | ---------------------------------------------------- |
+| `npm run dev`       | Run with live reload (Windows)                       |
+| `npm run dev:linux` | The same, for Linux                                  |
+| `npm run typecheck` | Type-check the Node and browser code                 |
+| `npm run lint`      | ESLint                                               |
+| `npm run format`    | Format with Prettier                                 |
+| `npm test`          | Unit tests                                           |
+| `npm run test:e2e`  | Build the app and test it with Playwright            |
+| `npm run build:win` | Build the installer in `dist/`. Uses Docker on Linux |
 
 ## Test on a Windows PC
 
 The PC needs nothing installed.
 
 1. On Linux, run `npm run build:win`.
-2. Copy the zip from `dist/` to the PC, by USB stick, network share or cloud drive.
-3. Right-click the zip, choose **Extract All**, and open the extracted folder.
-   Don't run the app from inside the zip.
-4. Double-click `Sippy.exe`. The app is unsigned, so Windows may show
-   "Windows protected your PC". Choose **More info**, then **Run anyway**.
+2. Copy `dist/Sippy-Setup-<version>.exe` to the PC, by USB stick, network share or
+   cloud drive.
+3. Quit any older copy of the app from its tray icon.
+4. Run the installer. The app is unsigned, so Windows may show "Windows protected
+   your PC". Choose **More info**, then **Run anyway**. It installs without
+   questions and starts the app.
 5. No window opens. Look for the water drop near the clock. Windows 11 usually
    hides new icons behind the **^** arrow; drag it onto the taskbar to keep it visible.
 
-To remove it, quit from the tray, then delete the extracted folder and
-`%APPDATA%\Sippy`.
-
 Then work through [docs/windows-checklist.md](docs/windows-checklist.md).
+
+To remove the app, use Windows Settings > Apps. Settings and history stay in
+`%APPDATA%\Sippy`; delete that folder to remove them too.
 
 ## Test on Linux
 
@@ -70,6 +73,8 @@ and `~/.config/Sippy-dev` during development.
 - `src/shared`: types and constants used by all of them.
 - `assets/characters/<id>`: a character's clips and its `manifest.json`. See
   [docs/characters.md](docs/characters.md).
+- `docs/github-workflows`: workflows to copy into `.github/workflows`. See
+  [docs/releasing.md](docs/releasing.md).
 - `scripts/make-demo-character.py`: renders the demo cat used to test the clip
   player (needs Python, Pillow and ffmpeg).
 - `scripts/generate-icons.py`: draws the icons (needs Python and Pillow).

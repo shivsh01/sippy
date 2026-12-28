@@ -5,6 +5,7 @@ export const fallbackPlatform: Platform = {
   id: 'fallback',
   trayIconFile: 'icon.png',
   companionWindowOptions: {},
+  canUpdate: false,
   startAtLogin: undefined,
   setClickThrough() {
     // Linux cannot forward pointer moves. A click-through window would never

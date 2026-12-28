@@ -32,6 +32,9 @@ export interface SettingsState {
   moved: boolean
   /** Why the drawn character is used instead of video clips. */
   characterProblem: string | undefined
+  version: string
+  /** A downloaded update that is waiting for a restart. */
+  updateVersion: string | undefined
 }
 
 export type SettingsAction =
@@ -39,6 +42,8 @@ export type SettingsAction =
   | { type: 'pause'; on: boolean }
   | { type: 'startAtLogin'; on: boolean }
   | { type: 'resetPosition' }
+  | { type: 'openCharacterFolder' }
+  | { type: 'installUpdate' }
 
 /** Exposed to the settings page as `window.settingsApi`. */
 export interface SettingsBridge {

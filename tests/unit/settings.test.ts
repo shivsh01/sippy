@@ -93,7 +93,9 @@ test('accepts only known actions from the settings page', () => {
   const parse = (raw: unknown) => parseSettingsAction(raw, DEFAULT_SETTINGS)
   expect(parse({ type: 'pause', on: true })).toEqual({ type: 'pause', on: true })
   expect(parse({ type: 'startAtLogin', on: false })).toEqual({ type: 'startAtLogin', on: false })
-  expect(parse({ type: 'resetPosition' })).toEqual({ type: 'resetPosition' })
+  for (const type of ['resetPosition', 'openCharacterFolder', 'installUpdate']) {
+    expect(parse({ type, extra: 1 })).toEqual({ type })
+  }
   for (const bad of [null, 'pause', {}, { type: 'pause' }, { type: 'update' }, { type: 'quit' }]) {
     expect(parse(bad)).toBeUndefined()
   }

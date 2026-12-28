@@ -209,6 +209,17 @@ test('"Remind me now" works even while reminders are held', () => {
   expect(pc.show).toHaveBeenCalledOnce()
 })
 
+test('passes the answer on, so the character can react to it', () => {
+  const pc = setup()
+  const scheduler = pc.launch()
+  scheduler.remindNow()
+  scheduler.answer('drank')
+  expect(pc.dismiss).toHaveBeenLastCalledWith('drank')
+  scheduler.remindNow()
+  pc.pass(60 * SECOND)
+  expect(pc.dismiss).toHaveBeenLastCalledWith('later')
+})
+
 test('answering reports whether it counted', () => {
   const pc = setup()
   const scheduler = pc.launch()

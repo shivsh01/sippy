@@ -9,7 +9,8 @@ const placeholder = (page: Page) => page.getByRole('img', { name: 'Water drop ch
 
 test('plays the clips in order, with transparency and no blank frame', async () => {
   await withCompanion(
-    ['--interval-seconds=1'],
+    // Long enough that the next reminder does not cut the goodbye short.
+    ['--interval-seconds=6'],
     async (companion) => {
       const page = await companion.waitForEvent('window')
       // Checks every painted frame from the first visible clip onwards.
@@ -60,7 +61,7 @@ test('plays the clips in order, with transparency and no blank frame', async () 
         })
       await expect
         .poll(report)
-        .toEqual({ seen: ['walkIn', 'talk', 'idle', 'walkOut'], problems: [] })
+        .toEqual({ seen: ['walkIn', 'wave', 'talk', 'idle', 'celebrate', 'walkOut'], problems: [] })
       await page.waitForEvent('close')
     },
     { COMPANION_CHARACTERS: fixtures }
@@ -71,10 +72,13 @@ test('clips dropped in while the app runs appear at the next reminder', async ()
   await withUserData(async (characters) => {
     await withCompanion(
       ['--interval-seconds=1', '--snooze-seconds=1'],
-      async (companion) => {
+      async (companion, userData) => {
         const first = await companion.waitForEvent('window')
         await expect(placeholder(first)).toBeVisible()
-        await cp(join(fixtures, 'default'), join(characters, 'default'), { recursive: true })
+        // The user's own folder, which updates leave alone.
+        await cp(join(fixtures, 'default'), join(userData, 'characters/default'), {
+          recursive: true
+        })
         const next = companion.waitForEvent('window')
         await first.getByRole('button', { name: 'Later' }).click()
         await expect(video(await next)).toBeVisible()

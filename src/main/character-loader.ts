@@ -1,40 +1,89 @@
-import { access, readFile } from 'node:fs/promises'
+import { access, copyFile, mkdir, readFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
 import { basename, join } from 'node:path'
-import { parseManifest, type ClipData, type ClipFiles } from '../shared/character'
+import {
+  OPTIONAL_CLIPS,
+  parseManifest,
+  REQUIRED_CLIPS,
+  type ClipData,
+  type ClipFiles
+} from '../shared/character'
 
-async function readManifest(folder: string): Promise<ClipFiles> {
-  return parseManifest(await readFile(join(folder, 'manifest.json'), 'utf8'))
+const MANIFEST = 'manifest.json'
+
+async function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false
+  )
+}
+
+/** Reads the manifest and checks its files. Optional clips that are not there are left out. */
+async function findClips(folder: string): Promise<ClipFiles> {
+  const files = parseManifest(await readFile(join(folder, MANIFEST), 'utf8'))
+  for (const name of REQUIRED_CLIPS) await access(join(folder, files[name]))
+  for (const name of OPTIONAL_CLIPS) {
+    const file = files[name]
+    if (file && !(await exists(join(folder, file)))) files[name] = undefined
+  }
+  return files
 }
 
 /**
- * Reads a character's clips from disk. Returns undefined when any clip is
- * missing or the manifest is wrong, and the page then draws the placeholder.
+ * Reads the clips from the first folder that has a complete character. Returns
+ * undefined when none has, and the page then draws the placeholder.
  */
-export async function loadCharacter(folder: string): Promise<ClipData | undefined> {
-  try {
-    const files = await readManifest(folder)
-    const read = async (file: string) => new Uint8Array(await readFile(join(folder, file)))
-    const [walkIn, idle, talk, walkOut] = await Promise.all([
-      read(files.walkIn),
-      read(files.idle),
-      read(files.talk),
-      read(files.walkOut)
-    ])
-    return { walkIn, idle, talk, walkOut }
-  } catch (error) {
-    console.info(`Using the placeholder character: ${describe(error)}`)
-    return undefined
+export async function loadCharacter(folders: readonly string[]): Promise<ClipData | undefined> {
+  for (const folder of folders) {
+    try {
+      const files = await findClips(folder)
+      const read = async (file: string) => new Uint8Array(await readFile(join(folder, file)))
+      const clips: ClipData = {
+        walkIn: await read(files.walkIn),
+        idle: await read(files.idle),
+        talk: await read(files.talk),
+        walkOut: await read(files.walkOut)
+      }
+      for (const name of OPTIONAL_CLIPS) {
+        const file = files[name]
+        if (file) clips[name] = await read(file)
+      }
+      return clips
+    } catch (error) {
+      console.info(`No video character in ${folder}: ${describe(error)}`)
+    }
   }
+  return undefined
 }
 
-/** Says in plain words why the clips cannot be used, or undefined if they can. */
-export async function findCharacterProblem(folder: string): Promise<string | undefined> {
-  try {
-    for (const file of Object.values(await readManifest(folder))) await access(join(folder, file))
-    return undefined
-  } catch (error) {
-    return describe(error)
+/** Says in plain words why no clips can be used, or undefined if some can. */
+export async function findCharacterProblem(
+  folders: readonly string[]
+): Promise<string | undefined> {
+  let problem: string | undefined
+  for (const folder of folders) {
+    try {
+      await findClips(folder)
+      return undefined
+    } catch (error) {
+      // The first folder with a manifest is the one the user is working on.
+      if (problem === undefined && (await exists(join(folder, MANIFEST)))) problem = describe(error)
+    }
   }
+  return problem ?? `${MANIFEST} was not found`
+}
+
+/** Creates the folder for the user's own clips, with a manifest to start from. */
+export async function prepareCharacterFolder(folder: string, example: string): Promise<void> {
+  await mkdir(folder, { recursive: true })
+  await copyFile(
+    join(example, MANIFEST),
+    join(folder, MANIFEST),
+    // Never replaces a manifest the user has edited.
+    constants.COPYFILE_EXCL
+  ).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+  })
 }
 
 function describe(error: unknown): string {

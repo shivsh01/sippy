@@ -1,8 +1,10 @@
 {
   "clips": {
     "walkIn": "walk-in.webm",
-    "idle": "idle.webm",
+    "wave": "wave.webm",
     "talk": "talk.webm",
+    "idle": "idle.webm",
+    "celebrate": "celebrate.webm",
     "walkOut": "walk-out.webm"
   }
 }

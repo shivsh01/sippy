@@ -1,6 +1,6 @@
 import { app, dialog, Menu } from 'electron'
 import { join } from 'node:path'
-import { APP_NAME } from '../shared/app-config'
+import { APP_ID, APP_NAME } from '../shared/app-config'
 import { CompanionApp } from './companion-app'
 import { selectPlatform } from './platform'
 
@@ -9,6 +9,8 @@ let companion: CompanionApp | undefined
 
 function configurePaths(): void {
   app.setName(APP_NAME)
+  // Matches the installer's shortcut, so Windows groups them. Does nothing elsewhere.
+  app.setAppUserModelId(APP_ID)
   // Development runs get their own folder, so they never share data or the
   // single-instance lock with an installed copy.
   const testFolder = app.isPackaged ? undefined : process.env['COMPANION_USER_DATA']

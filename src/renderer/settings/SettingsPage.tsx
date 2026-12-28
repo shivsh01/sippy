@@ -185,12 +185,39 @@ export function SettingsPage() {
             Reset
           </Button>
         </div>
-        <p className="text-xs text-slate-500">
-          {state.characterProblem === undefined
-            ? 'Character: video clips'
-            : `Character: built-in water drop, because ${state.characterProblem}.`}
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-sm">Character</span>
+            <span className="block text-xs text-slate-500">
+              {state.characterProblem === undefined
+                ? 'Playing video clips.'
+                : `Built-in water drop, because ${state.characterProblem}.`}
+            </span>
+          </span>
+          <Button
+            onClick={() => {
+              api.send({ type: 'openCharacterFolder' })
+            }}
+          >
+            Open folder
+          </Button>
+        </div>
       </Section>
+
+      <footer className="flex items-center justify-between gap-4 px-1 text-xs text-slate-500">
+        <span>
+          {api.appName} {state.version}
+        </span>
+        {state.updateVersion !== undefined && (
+          <Button
+            onClick={() => {
+              api.send({ type: 'installUpdate' })
+            }}
+          >
+            Restart to update to {state.updateVersion}
+          </Button>
+        )}
+      </footer>
     </main>
   )
 }

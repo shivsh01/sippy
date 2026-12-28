@@ -1,8 +1,12 @@
-import { cp, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { loadCharacter } from '../../src/main/character-loader'
+import {
+  findCharacterProblem,
+  loadCharacter,
+  prepareCharacterFolder
+} from '../../src/main/character-loader'
 import { CLIP_NAMES, parseManifest } from '../../src/shared/character'
 
 const demo = resolve('tests/fixtures/characters/default')
@@ -19,7 +23,7 @@ test('reads the clip file names', () => {
 })
 
 test('accepts a byte-order mark and clips it does not know yet', () => {
-  const json = `\uFEFF${manifest({ ...files, celebrate: 'celebrate.webm' })}`
+  const json = `\uFEFF${manifest({ ...files, dance: 'dance.webm' })}`
   expect(parseManifest(json)).toEqual(files)
 })
 
@@ -54,24 +58,57 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true })
 })
 
+const nowhere = join(tmpdir(), 'no-such-character')
+
 test('loads every clip', async () => {
-  const clips = await loadCharacter(folder)
-  for (const name of CLIP_NAMES) expect(clips?.[name].byteLength).toBeGreaterThan(1000)
+  const clips = await loadCharacter([folder])
+  for (const name of CLIP_NAMES) expect(clips?.[name]?.byteLength).toBeGreaterThan(1000)
+  expect(await findCharacterProblem([folder])).toBeUndefined()
 })
 
-test('one missing clip means no video character', async () => {
+test('works without the optional clips', async () => {
+  await unlink(join(folder, 'wave.webm'))
+  await unlink(join(folder, 'celebrate.webm'))
+  const clips = await loadCharacter([folder])
+  expect(clips?.walkIn.byteLength).toBeGreaterThan(1000)
+  expect(clips?.wave).toBeUndefined()
+  expect(clips?.celebrate).toBeUndefined()
+  expect(await findCharacterProblem([folder])).toBeUndefined()
+})
+
+test('one missing required clip means no video character, and says which', async () => {
   await unlink(join(folder, 'talk.webm'))
-  expect(await loadCharacter(folder)).toBeUndefined()
+  expect(await loadCharacter([folder])).toBeUndefined()
+  expect(await findCharacterProblem([folder])).toBe('talk.webm was not found')
 })
 
 test('a broken or missing manifest means no video character', async () => {
   await writeFile(join(folder, 'manifest.json'), '{ oops')
-  expect(await loadCharacter(folder)).toBeUndefined()
-  expect(await loadCharacter(join(folder, 'nowhere'))).toBeUndefined()
+  expect(await loadCharacter([folder])).toBeUndefined()
+  expect(await findCharacterProblem([folder])).toBe('manifest.json is not valid JSON')
+  expect(await loadCharacter([nowhere])).toBeUndefined()
+  expect(await findCharacterProblem([nowhere])).toBe('manifest.json was not found')
+})
+
+test('an unfinished user folder falls back to the character that came with the app', async () => {
+  const user = join(folder, 'user')
+  await prepareCharacterFolder(user, folder)
+  expect(await loadCharacter([user, folder])).toBeDefined()
+  expect(await findCharacterProblem([user, folder])).toBeUndefined()
+  // With neither complete, the message is about the user's own folder.
+  await unlink(join(folder, 'talk.webm'))
+  expect(await findCharacterProblem([user, folder])).toBe('walk-in.webm was not found')
+})
+
+test('preparing the user folder never replaces an edited manifest', async () => {
+  const user = join(folder, 'user')
+  await prepareCharacterFolder(user, folder)
+  await writeFile(join(user, 'manifest.json'), 'mine')
+  await prepareCharacterFolder(user, folder)
+  expect(await readFile(join(user, 'manifest.json'), 'utf8')).toBe('mine')
 })
 
 test('the manifest that ships with the app is valid', async () => {
-  const { readFile } = await import('node:fs/promises')
   const json = await readFile(resolve('assets/characters/default/manifest.json'), 'utf8')
-  expect(parseManifest(json)).toEqual(files)
+  expect(Object.keys(parseManifest(json)).sort()).toEqual([...CLIP_NAMES].sort())
 })

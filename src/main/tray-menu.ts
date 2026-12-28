@@ -4,12 +4,19 @@ export interface TrayActions {
   remindNow: () => void
   setPaused: (on: boolean) => void
   openSettings: () => void
+  installUpdate: () => void
   quit: () => void
+}
+
+export interface TrayState {
+  paused: boolean
+  /** A downloaded update that is waiting for a restart. */
+  updateVersion: string | undefined
 }
 
 export function trayMenuTemplate(
   actions: TrayActions,
-  paused: boolean
+  { paused, updateVersion }: TrayState
 ): MenuItemConstructorOptions[] {
   const item = (label: string, action: () => void): MenuItemConstructorOptions => ({
     label,
@@ -18,6 +25,12 @@ export function trayMenuTemplate(
     }
   })
   return [
+    ...(updateVersion === undefined
+      ? []
+      : [
+          item(`Restart to update to ${updateVersion}`, actions.installUpdate),
+          { type: 'separator' } as const
+        ]),
     item('Remind me now', actions.remindNow),
     item(paused ? 'Resume reminders' : 'Pause for 1 hour', () => {
       actions.setPaused(!paused)

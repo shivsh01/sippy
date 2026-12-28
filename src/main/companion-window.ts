@@ -1,5 +1,4 @@
 import { BrowserWindow, screen, type Point } from 'electron'
-import { CHARACTER_ID } from '../shared/app-config'
 import type { CompanionSetup } from '../shared/bridge'
 import {
   CUE_CHANNEL,
@@ -15,10 +14,10 @@ import { loadCharacter } from './character-loader'
 import { boundsFor, boundsWhileDragging, placeOf, type Place } from './companion-place'
 import { isFromPage, loadPage, pagePreferences } from './page'
 import type { Platform } from './platform'
-import { characterFolder } from './resource-path'
+import { characterFolders } from './resource-path'
 
-/** Closes the window even if the page never reports that it walked out. */
-const LEAVE_TIMEOUT_MS = 5000
+/** Long enough to celebrate and walk out. Then the window closes, even if the page is stuck. */
+const LEAVE_TIMEOUT_MS = 10_000
 const DRAG_FRAME_MS = 16
 
 export interface CompanionWindowDeps {
@@ -83,7 +82,7 @@ export class CompanionWindow {
       const { sound, reducedAnimation } = getSettings()
       return {
         // Read again for every reminder, so new clips show up without a restart.
-        clips: await loadCharacter(characterFolder(CHARACTER_ID)),
+        clips: await loadCharacter(characterFolders()),
         sound,
         reducedAnimation,
         fadeEdge: (getPlace()?.right ?? 0) > 0
@@ -107,8 +106,8 @@ export class CompanionWindow {
     })
   }
 
-  /** Lets the character walk out, then closes the window. */
-  leave(): void {
+  /** Lets the character react to the answer and walk out, then closes the window. */
+  leave(answer: Answer): void {
     if (!this.#window) return
     if (!this.#ready) {
       this.close()
@@ -116,7 +115,7 @@ export class CompanionWindow {
     }
     this.#stopDragging(this.#window)
     this.#deps.platform.setClickThrough(this.#window, true)
-    this.#cue(this.#window, 'leave')
+    this.#cue(this.#window, answer === 'drank' ? 'celebrate' : 'leave')
     this.#leaveTimer = setTimeout(() => {
       this.close()
     }, LEAVE_TIMEOUT_MS)

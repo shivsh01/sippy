@@ -20,7 +20,8 @@ export async function withUserData(use: (userData: string) => Promise<void>): Pr
   try {
     await use(userData)
   } finally {
-    await rm(userData, { recursive: true, force: true })
+    // Windows can hold on to files for a moment after the app has closed.
+    await rm(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }
 

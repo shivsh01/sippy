@@ -11,6 +11,8 @@ export interface Platform {
   /** File name inside `resources/tray`. */
   readonly trayIconFile: string
   readonly companionWindowOptions: BrowserWindowConstructorOptions
+  /** Where installed copies can update themselves. */
+  readonly canUpdate: boolean
   /** Undefined where it is not supported. */
   readonly startAtLogin: StartAtLogin | undefined
   /**

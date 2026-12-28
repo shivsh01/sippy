@@ -62,9 +62,10 @@ test.each(['0', '-5', 'abc', '', 'Infinity'])('ignores the interval "%s"', (valu
   expect(createTiming(45, [`--interval-seconds=${value}`])).toEqual(createTiming(45, []))
 })
 
-test('walks in, talks, idles, walks out and is gone', () => {
+test('walks in, waves, talks, idles, walks out and is gone', () => {
   expect(nextPhase('offstage', 'enter')).toBe('walkIn')
-  expect(nextPhase('walkIn', 'actEnded')).toBe('talk')
+  expect(nextPhase('walkIn', 'actEnded')).toBe('wave')
+  expect(nextPhase('wave', 'actEnded')).toBe('talk')
   expect(nextPhase('talk', 'actEnded')).toBe('idle')
   expect(nextPhase('talk', 'leave')).toBe('walkOut')
   expect(nextPhase('idle', 'leave')).toBe('walkOut')
@@ -75,4 +76,9 @@ test('ignores events that do not fit the phase', () => {
   expect(nextPhase('talk', 'enter')).toBe('talk')
   expect(nextPhase('idle', 'actEnded')).toBe('idle')
   expect(nextPhase('gone', 'leave')).toBe('gone')
+})
+
+test('celebrates before walking out', () => {
+  expect(nextPhase('idle', 'celebrate')).toBe('celebrate')
+  expect(nextPhase('celebrate', 'actEnded')).toBe('walkOut')
 })

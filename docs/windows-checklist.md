@@ -3,19 +3,29 @@
 Run this on a real Windows 11 PC before a release. Development happens on Linux,
 so nothing here is covered by the automated tests.
 
-For quick reminders, quit the app and run this in PowerShell, in its folder:
+For quick reminders, quit the app and run this in PowerShell:
 
 ```powershell
-.\Sippy.exe --interval-seconds=20 --snooze-seconds=10
+& "$env:LOCALAPPDATA\Programs\desktop-companion\Sippy.exe" --interval-seconds=20 --snooze-seconds=10
 ```
 
 These switches win over the interval chosen in the settings.
+
+## Install
+
+- [ ] The installer needs no administrator rights, and starts the app when it is done.
+- [ ] There are shortcuts on the desktop and in the Start menu, with the drop icon.
+- [ ] Installing again over a running copy works, and keeps settings and history.
+- [ ] Uninstalling from Windows Settings > Apps removes the app, its shortcuts and its
+      entry in Startup apps.
+- [ ] After a release: an older installed copy offers "Restart to update" and comes back
+      as the new version. See [releasing.md](releasing.md).
 
 ## Start and tray
 
 - [ ] The app starts with no window and no taskbar button.
 - [ ] The tray icon is sharp, and right-click shows the menu.
-- [ ] Starting `Sippy.exe` again opens the settings and adds no second icon.
+- [ ] Starting the app again opens the settings and adds no second icon.
 - [ ] "Quit" removes the icon, and Task Manager lists no `Sippy.exe`.
 
 ## Focus and clicks
@@ -29,8 +39,10 @@ These switches win over the interval chosen in the settings.
 
 - [ ] Fully transparent background, with no box, border, halo or flicker.
 - [ ] Sharp and correctly placed at 100%, 125% and 150% scaling.
-- [ ] With clips in `resources\characters\default`, the video character plays. With one
-      missing, the drawn drop appears and the settings say which file was not found.
+- [ ] The drawn drop waves when it arrives, and jumps after "Drank it".
+- [ ] Settings > Character > **Open folder** opens a folder. With clips in it, the video
+      character plays from the next reminder. With one missing, the drawn drop appears and
+      the settings say which file was not found.
 
 ## Dragging and monitors
 

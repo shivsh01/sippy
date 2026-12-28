@@ -25,15 +25,18 @@ FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 BODY, DARK, PINK, INK = (139, 92, 214, 255), (106, 63, 178, 255), (255, 170, 200, 255), (40, 22, 74, 255)
 
 
-def frame(x: float, step: float = 0, bob: float = 0, mouth: float = 0.15, tail: float = 0, flip=False) -> Image.Image:
-    """`step` swings the legs, from -1 to 1. The cat faces left unless flipped."""
+def frame(x: float, step: float = 0, bob: float = 0, mouth: float = 0.15, tail: float = 0, lift: float = 0, paw: float = 0, flip=False) -> Image.Image:
+    """`step` swings the legs, from -1 to 1. `lift` is a jump and `paw` raises a front paw.
+
+    The cat faces left unless flipped.
+    """
     img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     cx = W / 2
     ground = H - 14
 
     def p(px, py):
-        return ((cx + px * SCALE) * SS, (ground + py * SCALE) * SS)
+        return ((cx + px * SCALE) * SS, (ground - lift + py * SCALE) * SS)
 
     def oval(px, py, rx, ry, fill):
         d.ellipse([*p(px - rx, py - ry), *p(px + rx, py + ry)], fill=fill)
@@ -56,6 +59,11 @@ def frame(x: float, step: float = 0, bob: float = 0, mouth: float = 0.15, tail: 
         oval(ex - 4, y - 278, 5, 6, (255, 255, 255, 255))
     oval(-20, y - 244, 8, 6, PINK)
     oval(-20, y - 222, 15, 3 + 15 * mouth, INK)
+
+    if paw > 0:
+        angle = math.radians(40 + 25 * math.sin(paw * 6 * math.pi))
+        d.line([p(-70, y - 170), p(-70 - 60 * math.cos(angle), y - 170 - 60 * math.sin(angle))], fill=DARK, width=round(28 * SCALE * SS))
+        oval(-70 - 60 * math.cos(angle), y - 170 - 60 * math.sin(angle), 18, 18, DARK)
 
     if flip:
         img = ImageOps.mirror(img)
@@ -83,10 +91,24 @@ def talk(i: int, n: int) -> Image.Image:
     return frame(REST_X, bob=4 - 4 * math.cos(t * 4 * math.pi), mouth=0.15 + 0.85 * abs(math.sin(t * 6 * math.pi)))
 
 
+def wave(i: int, n: int) -> Image.Image:
+    t = i / (n - 1)
+    # No paw on the first and last frame, which must match the resting pose.
+    return frame(REST_X, paw=t if 0 < t < 1 else 0)
+
+
+def celebrate(i: int, n: int) -> Image.Image:
+    t = i / (n - 1)
+    hop = abs(math.sin(t * 3 * math.pi))
+    return frame(REST_X, lift=hop * 50, mouth=0.15 + 0.6 * hop, tail=math.sin(t * 6 * math.pi))
+
+
 CLIPS = {
     "walk-in": (66, lambda i, n: walk(i, n, False)),
     "idle": (90, rest),
     "talk": (60, talk),
+    "wave": (45, wave),
+    "celebrate": (54, celebrate),
     "walk-out": (66, lambda i, n: walk(i, n, True)),
 }
 
@@ -110,7 +132,7 @@ def encode(name: str) -> str:
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-with ThreadPoolExecutor(4) as pool:
+with ThreadPoolExecutor(6) as pool:
     print("\n".join(pool.map(encode, CLIPS)))
 manifest = ROOT / "assets/characters/default/manifest.json"
 (OUT / "manifest.json").write_text(manifest.read_text())

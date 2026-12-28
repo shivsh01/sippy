@@ -28,6 +28,8 @@ interface Props {
  * Without the overlap the character flickers at every change.
  */
 export function VideoCharacter({ urls, phase, still, onReady, onFail, onActEnded }: Props) {
+  const names = CLIP_NAMES.filter((name) => urls[name] !== undefined)
+  const clipCount = names.length
   const videos = useRef(new Map<ClipName, HTMLVideoElement>())
   const loaded = useRef(new Set<ClipName>())
   const talkPlays = useRef(0)
@@ -35,12 +37,12 @@ export function VideoCharacter({ urls, phase, still, onReady, onFail, onActEnded
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (loaded.current.size < CLIP_NAMES.length) onFail()
+      if (loaded.current.size < clipCount) onFail()
     }, LOAD_TIMEOUT_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [onFail])
+  }, [onFail, clipCount])
 
   useEffect(() => {
     if (still || phase === 'offstage' || phase === 'gone') return
@@ -76,7 +78,7 @@ export function VideoCharacter({ urls, phase, still, onReady, onFail, onActEnded
       role="img"
       aria-label="Video character"
     >
-      {CLIP_NAMES.map((name) => (
+      {names.map((name) => (
         <video
           key={name}
           ref={(element) => {
@@ -95,7 +97,7 @@ export function VideoCharacter({ urls, phase, still, onReady, onFail, onActEnded
           onCanPlayThrough={() => {
             if (loaded.current.has(name)) return
             loaded.current.add(name)
-            if (loaded.current.size === CLIP_NAMES.length) onReady()
+            if (loaded.current.size === clipCount) onReady()
           }}
           onError={onFail}
           onEnded={(event) => {

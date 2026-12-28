@@ -7,9 +7,20 @@ interface Props {
   onActEnded: () => void
 }
 
+const MOTIONS: Record<Phase, string> = {
+  offstage: '',
+  walkIn: 'is-walking',
+  wave: 'is-waving',
+  talk: 'is-talking',
+  idle: 'is-talking',
+  celebrate: 'is-celebrating',
+  walkOut: 'is-walking',
+  gone: ''
+}
+
 /** Drawn with SVG and CSS. Used when a character has no usable clips. */
 export function PlaceholderCharacter({ phase, still, onActEnded }: Props) {
-  const motion = phase === 'walkIn' || phase === 'walkOut' ? 'is-walking' : 'is-talking'
+  const motion = MOTIONS[phase]
   return (
     <div
       className={still ? 'mr-4' : `mr-4 walker-${phase}`}

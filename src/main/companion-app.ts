@@ -1,12 +1,13 @@
-import { app, powerMonitor } from 'electron'
-import { CHARACTER_ID } from '../shared/app-config'
+import { app, powerMonitor, shell } from 'electron'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Answer } from '../shared/companion-messages'
 import type { HoldReason, SettingsState } from '../shared/settings-bridge'
-import { findCharacterProblem } from './character-loader'
+import { findCharacterProblem, prepareCharacterFolder } from './character-loader'
 import { CompanionWindow } from './companion-window'
 import type { Platform } from './platform'
 import { activePause, holdReason, PAUSE_MS } from './quiet'
-import { characterFolder } from './resource-path'
+import { bundledCharacterFolder, characterFolders, userCharacterFolder } from './resource-path'
 import { ReminderScheduler } from './scheduler'
 import { parseSettingsAction } from './settings-action'
 import { SettingsWindow } from './settings-window'
@@ -14,6 +15,12 @@ import { addSip, changeGoal, summarise } from './sip-log'
 import { AppStore } from './store'
 import { createTiming } from './timing'
 import { AppTray } from './tray'
+import { createUpdateSource, Updates } from './updates'
+
+/** Only builds made for a release contain the address to update from. */
+function hasUpdateFeed(): boolean {
+  return app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
+}
 
 /** Connects the scheduler, the windows, the tray and the saved data. */
 export class CompanionApp {
@@ -23,6 +30,7 @@ export class CompanionApp {
   readonly #settingsWindow: SettingsWindow
   readonly #scheduler: ReminderScheduler
   readonly #tray: AppTray
+  readonly #updates: Updates | undefined
   #locked = false
 
   constructor(platform: Platform) {
@@ -63,8 +71,8 @@ export class CompanionApp {
       showReminder: () => {
         this.#companion.show()
       },
-      dismissReminder: () => {
-        this.#companion.leave()
+      dismissReminder: (answer) => {
+        this.#companion.leave(answer)
       },
       onChecked: () => {
         this.#refresh()
@@ -80,13 +88,22 @@ export class CompanionApp {
       openSettings: () => {
         this.openSettings()
       },
+      installUpdate: () => {
+        this.#installUpdate()
+      },
       quit: () => {
         app.quit()
       }
     })
+    if (platform.canUpdate && hasUpdateFeed()) {
+      this.#updates = new Updates(createUpdateSource(), () => {
+        this.#refresh()
+      })
+    }
   }
 
   start(): void {
+    this.#updates?.start()
     powerMonitor.on('resume', () => {
       this.#scheduler.check()
     })
@@ -160,12 +177,34 @@ export class CompanionApp {
         this.#companion.moveToPlace()
         this.#refresh()
         break
+      case 'openCharacterFolder':
+        this.#openCharacterFolder().catch((error: unknown) => {
+          console.error('Could not open the character folder:', error)
+        })
+        break
+      case 'installUpdate':
+        this.#installUpdate()
+        break
     }
+  }
+
+  #installUpdate(): void {
+    // The updater closes all windows itself, which would look like a failed reminder.
+    this.#companion.close()
+    this.#updates?.installNow()
+  }
+
+  async #openCharacterFolder(): Promise<void> {
+    const folder = userCharacterFolder()
+    await prepareCharacterFolder(folder, bundledCharacterFolder())
+    const problem = await shell.openPath(folder)
+    if (problem) throw new Error(problem)
+    this.#refresh()
   }
 
   async #state(): Promise<SettingsState> {
     // Wait first and read the rest at once, so a slow check cannot send old data.
-    const characterProblem = await findCharacterProblem(characterFolder(CHARACTER_ID))
+    const characterProblem = await findCharacterProblem(characterFolders())
     const { settings, sips, pausedUntil, place } = this.#store
     const now = Date.now()
     return {
@@ -177,12 +216,17 @@ export class CompanionApp {
       hold: this.#hold(),
       pausedUntil: activePause(pausedUntil, now),
       moved: place !== undefined && (place.right !== 0 || place.bottom !== 0),
-      characterProblem
+      characterProblem,
+      version: app.getVersion(),
+      updateVersion: this.#updates?.readyVersion
     }
   }
 
   #refresh(): void {
-    this.#tray.setPaused(activePause(this.#store.pausedUntil, Date.now()) !== undefined)
+    this.#tray.update({
+      paused: activePause(this.#store.pausedUntil, Date.now()) !== undefined,
+      updateVersion: this.#updates?.readyVersion
+    })
     this.#settingsWindow.refresh().catch((error: unknown) => {
       console.error('Could not update the settings page:', error)
     })
