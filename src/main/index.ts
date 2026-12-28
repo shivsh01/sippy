@@ -1,7 +1,11 @@
-import { app, dialog, type Tray } from 'electron'
+import { app, dialog, powerMonitor, type Tray } from 'electron'
 import { join } from 'node:path'
 import { APP_NAME } from '../shared/app-config'
-import { selectPlatform } from './platform'
+import { CompanionWindow } from './companion-window'
+import { selectPlatform, type Platform } from './platform'
+import { createScheduleStore } from './schedule-store'
+import { ReminderScheduler } from './scheduler'
+import { timingFromArgs } from './timing'
 import { createTray } from './tray'
 
 // Held here because a garbage-collected Tray disappears from the taskbar.
@@ -16,23 +20,58 @@ function configurePaths(): void {
   app.setPath('userData', testFolder ?? join(app.getPath('appData'), folder))
 }
 
+function createReminders(platform: Platform): ReminderScheduler {
+  const companion = new CompanionWindow(platform, (answer) => {
+    scheduler.answer(answer)
+  })
+  const scheduler = new ReminderScheduler(timingFromArgs(process.argv), {
+    ...createScheduleStore(),
+    now: () => Date.now(),
+    setTimer: (callback, delayMs) => {
+      const timer = setTimeout(callback, delayMs)
+      return () => {
+        clearTimeout(timer)
+      }
+    },
+    showReminder: () => {
+      companion.show()
+    },
+    dismissReminder: () => {
+      companion.leave()
+    }
+  })
+
+  // Quitting is not an answer, so the reminder stays due for the next start.
+  app.on('before-quit', () => {
+    companion.close()
+  })
+  powerMonitor.on('resume', () => {
+    scheduler.check()
+  })
+  powerMonitor.on('lock-screen', () => {
+    scheduler.setAway(true)
+  })
+  powerMonitor.on('unlock-screen', () => {
+    scheduler.setAway(false)
+  })
+  return scheduler
+}
+
 async function start(): Promise<void> {
   await app.whenReady()
   const platform = selectPlatform(process.platform)
+  const scheduler = createReminders(platform)
 
   tray = createTray(platform, {
     remindNow: () => {
-      if (!tray) return
-      // Temporary: milestone 2 replaces this message with the character.
-      platform.showTrayMessage(tray, {
-        title: APP_NAME,
-        body: 'Time for a sip of water!'
-      })
+      scheduler.remindNow()
     },
     quit: () => {
       app.quit()
     }
   })
+  app.on('will-quit', () => tray?.destroy())
+  scheduler.start()
   console.info(`[${APP_NAME}] tray ready (platform: ${platform.id})`)
 }
 

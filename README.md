@@ -4,7 +4,8 @@ A desktop companion that walks onto the screen and reminds you to drink water.
 "Sippy" is a working title, set in `src/shared/app-config.ts`. Windows 11 is the
 only target for now; development happens on Linux.
 
-**Status:** milestone 1. The app starts to the tray. The character comes next.
+**Status:** milestone 2. A placeholder character walks in every 45 minutes and
+asks you to drink. "Later", or no answer for 60 seconds, brings it back after 10 minutes.
 
 ## Set up (Linux)
 
@@ -49,15 +50,34 @@ The PC needs nothing installed.
 To remove it, quit from the tray, then delete the extracted folder and
 `%APPDATA%\Sippy`.
 
-### Milestone 1 checklist
+### See a reminder quickly
 
-- [ ] The app starts with no window and no taskbar button.
-- [ ] The tray icon is a sharp blue drop, and hovering shows "Sippy".
-- [ ] Right-click shows "Remind me now" and "Quit".
-- [ ] "Remind me now" shows a notification. If Do Not Disturb is on, look in the
-      notification centre instead.
-- [ ] Starting `Sippy.exe` again adds no second tray icon.
-- [ ] "Quit" removes the icon, and Task Manager > Details lists no `Sippy.exe`.
+Choose "Remind me now" from the tray. To test the timer itself, quit the app,
+open PowerShell in the extracted folder and run:
+
+```powershell
+.\Sippy.exe --interval-seconds=20 --snooze-seconds=10
+```
+
+On Linux: `npm run dev:linux -- -- --interval-seconds=20`
+
+Linux cannot pass clicks through the empty part of the window, so during
+development there the whole window blocks clicks.
+
+### Milestone 2 checklist
+
+- [ ] **Focus:** type in Notepad while a reminder appears. No keystroke is lost,
+      and Notepad stays the active window, even after you click a button.
+- [ ] **Look:** the background is fully transparent, with no box, border or flicker.
+- [ ] **Position:** bottom-right corner, just above the taskbar.
+- [ ] **Click-through:** clicks next to the character reach the app behind it.
+      Both buttons work on the first click.
+- [ ] "Drank it" and "Later" make the character walk out and come back on time.
+- [ ] With no answer, it leaves after 60 seconds.
+- [ ] It has no taskbar button and is not in Alt+Tab.
+- [ ] **Sleep:** let the PC sleep past a reminder. One reminder shows after you unlock.
+- [ ] **Restart:** quit and reopen the app. The remaining wait carries on.
+- [ ] **Scaling:** it looks right at 100%, 125% and 150%.
 
 ## Layout
 

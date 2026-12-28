@@ -1,10 +1,13 @@
-import type { Tray } from 'electron'
+import type { BrowserWindow } from 'electron'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, vi } from 'vitest'
 import { selectPlatform } from '../../src/main/platform'
 
-const message = { title: 'Title', body: 'Body' }
+function fakeWindow() {
+  const setIgnoreMouseEvents = vi.fn()
+  return { setIgnoreMouseEvents, window: { setIgnoreMouseEvents } as unknown as BrowserWindow }
+}
 
 test('uses the Windows platform only on Windows', () => {
   expect(selectPlatform('win32').id).toBe('windows')
@@ -17,19 +20,16 @@ test.each(['win32', 'linux'] as const)('the %s tray icon exists', (os) => {
   expect(existsSync(file)).toBe(true)
 })
 
-test('Windows shows a tray balloon', () => {
-  const displayBalloon = vi.fn()
-  selectPlatform('win32').showTrayMessage({ displayBalloon } as unknown as Tray, message)
-  expect(displayBalloon).toHaveBeenCalledWith(
-    expect.objectContaining({ title: 'Title', content: 'Body' })
-  )
+test('Windows click-through still forwards pointer moves', () => {
+  const { window, setIgnoreMouseEvents } = fakeWindow()
+  selectPlatform('win32').setClickThrough(window, true)
+  expect(setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, { forward: true })
+  selectPlatform('win32').setClickThrough(window, false)
+  expect(setIgnoreMouseEvents).toHaveBeenLastCalledWith(false)
 })
 
-test('the fallback logs and never calls the Windows-only balloon', () => {
-  const log = vi.spyOn(console, 'info').mockImplementation(() => undefined)
-  const displayBalloon = vi.fn()
-  selectPlatform('linux').showTrayMessage({ displayBalloon } as unknown as Tray, message)
-  expect(displayBalloon).not.toHaveBeenCalled()
-  expect(log).toHaveBeenCalledOnce()
-  log.mockRestore()
+test('the fallback never ignores the mouse, so buttons stay clickable', () => {
+  const { window, setIgnoreMouseEvents } = fakeWindow()
+  selectPlatform('linux').setClickThrough(window, true)
+  expect(setIgnoreMouseEvents).not.toHaveBeenCalled()
 })

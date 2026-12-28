@@ -1,1 +1,95 @@
 @import 'tailwindcss';
+
+.walker-walkIn {
+  animation: walk-in 2.2s linear both;
+}
+.walker-walkOut {
+  animation: walk-out 2.2s linear both;
+}
+/* Turn around to leave. */
+.walker-walkOut .character {
+  transform: scaleX(-1);
+}
+
+@keyframes walk-in {
+  from {
+    transform: translateX(115%);
+  }
+}
+@keyframes walk-out {
+  to {
+    transform: translateX(115%);
+  }
+}
+
+.bubble {
+  animation: pop 0.25s ease-out both;
+  box-shadow: 0 6px 16px rgb(15 23 42 / 0.18);
+}
+/* The tail pointing at the character. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  right: 72px;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  border: solid var(--color-slate-200);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(12px);
+  }
+}
+
+.leg {
+  transform-box: view-box;
+}
+.leg-front {
+  transform-origin: 68px 158px;
+}
+.leg-back {
+  transform-origin: 92px 158px;
+}
+.is-walking .leg-front {
+  animation: swing 0.55s ease-in-out infinite alternate;
+}
+.is-walking .leg-back {
+  animation: swing 0.55s ease-in-out infinite alternate-reverse;
+}
+.is-walking .body {
+  animation: bob 0.275s ease-in-out infinite alternate;
+}
+@keyframes swing {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+@keyframes bob {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.is-talking .body {
+  animation: bob 0.9s ease-in-out infinite alternate;
+}
+.mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.is-talking .mouth {
+  animation: talk 0.22s ease-in-out 12 alternate;
+}
+@keyframes talk {
+  to {
+    transform: scaleY(0.25);
+  }
+}
