@@ -1,8 +1,7 @@
 # Sippy
 
 A desktop companion that walks onto the screen and reminds you to drink water.
-"Sippy" is a working title, set in `src/shared/app-config.ts`. Windows 11 is the
-only target for now; development happens on Linux.
+Windows 11 is the only target for now; development happens on Linux.
 
 A character walks in, asks for a sip and counts it. The app has working hours, a
 7-day history and streaks, stays quiet in fullscreen, and updates itself.

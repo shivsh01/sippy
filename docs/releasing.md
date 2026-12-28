@@ -67,8 +67,8 @@ time someone runs the installer. Tell people this before they download:
 `npm run build:win` makes the same installer in `dist/`. On Linux it uses Docker. This
 build has no update address, so it never looks for updates.
 
-## Before renaming the app
+## Names that must not change
 
-`APP_NAME` can change, but settings are stored in a folder with that name, so users
-would start fresh. Never change `APP_ID` after the first release: Windows would treat
+Keep `APP_NAME` as it is: settings are stored in a folder with that name, so after a
+rename users would start fresh. Never change `APP_ID` after the first release: Windows would treat
 it as a different app and install it next to the old one.
