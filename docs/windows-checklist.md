@@ -64,6 +64,8 @@ These switches win over the interval chosen in the settings.
 ## Settings and history
 
 - [ ] Every setting is still there after quitting and starting again.
+- [ ] Text typed in "Message" is what the character says at the next reminder. With the
+      field empty, it says the usual text.
 - [ ] "Start with Windows" adds the app to Task Manager > Startup apps, and it starts after
       signing in. Turning it off removes it.
 - [ ] "Sound" plays a soft chime when the character speaks.

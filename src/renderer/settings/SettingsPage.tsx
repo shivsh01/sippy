@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { INTERVALS_MIN, MAX_DAILY_GOAL, type Settings } from '../../shared/settings'
 import type { SettingsState } from '../../shared/settings-bridge'
 import { Button, Section, Toggle } from './controls'
+import { MessageField } from './MessageField'
 import { statusText } from './status-text'
 import { WeekChart } from './WeekChart'
 
@@ -114,6 +115,13 @@ export function SettingsPage() {
             ))}
           </div>
         )}
+
+        <MessageField
+          saved={settings.message}
+          onChange={(message) => {
+            change({ message })
+          }}
+        />
 
         <div className="flex items-center justify-between">
           <span className="text-sm">Daily goal</span>

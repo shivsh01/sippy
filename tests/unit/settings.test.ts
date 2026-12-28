@@ -17,6 +17,7 @@ test('keeps valid settings', () => {
     intervalMin: 90,
     workingHours: { enabled: true, start: '22:00', end: '06:30' },
     dailyGoal: 12,
+    message: 'पानी पी लो! 💧',
     sound: true,
     reducedAnimation: true
   }
@@ -40,6 +41,15 @@ test('replaces only the fields that are not valid', () => {
 
 test.each([0, -1, 21, NaN, '8'])('rejects the goal %o', (dailyGoal) => {
   expect(parseSettings({ dailyGoal }).dailyGoal).toBe(8)
+})
+
+test('trims the message, and rejects one that is too long or not text', () => {
+  const current: Settings = { ...DEFAULT_SETTINGS, message: 'Drink up' }
+  const message = (raw: unknown) => parseSettings({ message: raw }, current).message
+  expect(message('  Water, please ')).toBe('Water, please')
+  expect(message('   ')).toBe('')
+  expect(message('x'.repeat(80))).toHaveLength(80)
+  for (const bad of ['x'.repeat(81), 5, null, undefined]) expect(message(bad)).toBe('Drink up')
 })
 
 test.each([

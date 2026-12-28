@@ -55,6 +55,7 @@ export function App() {
     <main className="flex h-screen flex-col items-end justify-end overflow-hidden select-none">
       {settled && (
         <SpeechBubble
+          message={options.message}
           still={still}
           onAnswer={(answer) => {
             window.companion.send({ type: 'answer', answer })

@@ -5,6 +5,8 @@ import type { CompanionMessage, Cue } from './companion-messages'
 export interface CompanionSetup {
   /** Undefined when there are no usable clips. */
   clips: ClipData | undefined
+  /** What the character says. */
+  message: string
   sound: boolean
   reducedAnimation: boolean
   /** Away from the screen edge, the character fades in instead of appearing from nowhere. */

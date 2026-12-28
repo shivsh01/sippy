@@ -9,7 +9,7 @@ import {
   type CompanionMessage,
   type Cue
 } from '../shared/companion-messages'
-import type { Settings } from '../shared/settings'
+import { DEFAULT_MESSAGE, type Settings } from '../shared/settings'
 import { loadCharacter } from './character-loader'
 import { boundsFor, boundsWhileDragging, placeOf, type Place } from './companion-place'
 import { isFromPage, loadPage, pagePreferences } from './page'
@@ -79,10 +79,11 @@ export class CompanionWindow {
     })
     webContents.ipc.handle(SETUP_CHANNEL, async (event): Promise<CompanionSetup | undefined> => {
       if (!isFromPage(event, webContents)) return undefined
-      const { sound, reducedAnimation } = getSettings()
+      const { message, sound, reducedAnimation } = getSettings()
       return {
         // Read again for every reminder, so new clips show up without a restart.
         clips: await loadCharacter(characterFolders()),
+        message: message || DEFAULT_MESSAGE,
         sound,
         reducedAnimation,
         fadeEdge: (getPlace()?.right ?? 0) > 0

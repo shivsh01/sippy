@@ -31,6 +31,7 @@ test('all settings survive a restart', async () => {
     await page.getByLabel('To', { exact: true }).fill('06:00')
     await page.getByRole('button', { name: 'Raise the goal' }).click()
     await page.getByRole('button', { name: 'Raise the goal' }).click()
+    await page.getByLabel('Message').fill('Time to hydrate')
     await page.getByRole('switch', { name: /Sound/ }).click()
     await page.getByRole('switch', { name: /Reduced animation/ }).click()
     await page.getByRole('button', { name: 'Pause for 1 hour' }).click()
@@ -44,6 +45,7 @@ test('all settings survive a restart', async () => {
     await expect(page.getByLabel('From')).toHaveValue('22:00')
     await expect(page.getByLabel('To', { exact: true })).toHaveValue('06:00')
     await expect(page.getByText('10 sips', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Message')).toHaveValue('Time to hydrate')
     await expect(page.getByRole('switch', { name: /Sound/ })).toBeChecked()
     await expect(page.getByRole('switch', { name: /Reduced animation/ })).toBeChecked()
     await expect(page.getByRole('status')).toContainText('Paused until')
@@ -75,6 +77,30 @@ test('"Drank it" shows up in today’s count, the chart and the streak', async (
     await expect(settings.getByText('Streak: 2 days · Best: 2 days')).toBeVisible()
     await companion.close()
   })
+})
+
+test('the character says the user’s own message, or the usual one', async () => {
+  await withCompanion(
+    ['--interval-seconds=4', '--snooze-seconds=1'],
+    async (companion, userData) => {
+      const settings = await openSettings(companion, userData)
+      const field = settings.getByLabel('Message')
+      const nextReminder = () =>
+        companion.waitForEvent('window', (page) => page.url().includes('companion'))
+
+      let reminder = nextReminder()
+      await field.pressSequentially('Water break, champ! 💧')
+      await expect(field).toHaveValue('Water break, champ! 💧')
+      let character = await reminder
+      await expect(character.getByText('Water break, champ! 💧')).toBeVisible()
+
+      reminder = nextReminder()
+      await field.fill('')
+      await character.getByRole('button', { name: 'Later' }).click()
+      character = await reminder
+      await expect(character.getByText('Psst… time for a sip of water!')).toBeVisible()
+    }
+  )
 })
 
 test('a pause holds reminders until it is lifted', async () => {

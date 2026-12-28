@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CompanionSetup } from '../../shared/bridge'
 import { OPTIONAL_CLIPS, type ClipData, type PerClip } from '../../shared/character'
+import { DEFAULT_MESSAGE } from '../../shared/settings'
 
 export type ClipUrls = PerClip<string>
 export type Options = Omit<CompanionSetup, 'clips'>
@@ -28,6 +29,7 @@ function createUrls(clips: ClipData): ClipUrls {
 export function useCharacter() {
   const [character, setCharacter] = useState<Character>({ kind: 'loading' })
   const [options, setOptions] = useState<Options>({
+    message: DEFAULT_MESSAGE,
     sound: false,
     reducedAnimation: false,
     fadeEdge: false
