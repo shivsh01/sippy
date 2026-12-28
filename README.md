@@ -6,8 +6,19 @@ Windows 11 is the only target for now; development happens on Linux.
 A character walks in, asks for a sip and counts it. The app has working hours, a
 7-day history and streaks, stays quiet in fullscreen, and updates itself.
 
-**Status:** all planned features are built. Next is a full pass of the
-[Windows checklist](docs/windows-checklist.md) and the first [release](docs/releasing.md).
+## Download
+
+Get `Sippy-Setup-<version>.exe` from the
+[latest release](https://github.com/shivsh01/sippy/releases/latest). It needs 64-bit
+Windows 11, and no administrator rights.
+
+Windows does not know this app yet, so it shows "Windows protected your PC". Choose
+**More info**, then **Run anyway**. Only do this if you downloaded it from the release
+page above.
+
+No window opens after installing. Look for the water drop near the clock, behind the
+**^** arrow. Your settings and history stay on your PC. The app only uses the network
+to look for updates on GitHub.
 
 ## Set up (Linux)
 
