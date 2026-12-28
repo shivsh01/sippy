@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+.env*
+.DS_Store
+
+# Private planning notes, kept local
+claude-code-prompt.md
+mcp-Claude_Docs-blob-*.pdf
